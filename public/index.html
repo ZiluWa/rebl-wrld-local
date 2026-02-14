@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>rebl-wrld</title>
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/css/layout.css">
+    <link rel="stylesheet" href="/css/components.css">
+</head>
+<body>
+    <header id="app-header">
+        <h1 class="logo">rebl-wrld</h1>
+        <div class="header-actions">
+            <button id="btn-new-session" class="btn btn-secondary">+ New</button>
+            <button id="btn-settings" class="btn btn-icon" title="Settings">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <main id="app-main">
+        <div id="video-player-area">
+            <div id="video-player-placeholder" class="empty-state">
+                <p>Your generated videos will appear here</p>
+            </div>
+            <video id="video-player" controls style="display:none"></video>
+        </div>
+
+        <div id="chat-history"></div>
+
+        <div id="input-area">
+            <textarea id="user-input" placeholder="Describe your scene, character, or story..." rows="2"></textarea>
+            <button id="btn-send" class="btn btn-primary">Go</button>
+        </div>
+    </main>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal" style="display:none">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Settings</h2>
+                <button class="btn-close" id="btn-close-settings">&times;</button>
+            </div>
+            <div class="modal-body">
+                <section class="settings-section">
+                    <h3>API Keys</h3>
+                    <label>
+                        DeepSeek API Key
+                        <input type="password" id="input-deepseek-key" placeholder="sk-..." />
+                    </label>
+                    <label>
+                        DashScope API Key (for Wan video)
+                        <input type="password" id="input-dashscope-key" placeholder="sk-..." />
+                    </label>
+                </section>
+                <section class="settings-section">
+                    <h3>LLM Settings</h3>
+                    <label>
+                        Model
+                        <select id="select-llm-model">
+                            <option value="deepseek-chat">deepseek-chat</option>
+                            <option value="deepseek-reasoner">deepseek-reasoner</option>
+                        </select>
+                    </label>
+                    <label>
+                        Temperature
+                        <input type="number" id="input-temperature" min="0" max="2" step="0.1" value="0.7" />
+                    </label>
+                </section>
+                <section class="settings-section">
+                    <h3>Video Settings</h3>
+                    <label>
+                        Wan Region
+                        <select id="select-wan-region">
+                            <option value="beijing">Beijing</option>
+                            <option value="singapore">Singapore</option>
+                            <option value="virginia">Virginia</option>
+                        </select>
+                    </label>
+                    <label>
+                        Resolution
+                        <select id="select-video-size">
+                            <option value="1280*720">1280x720 (16:9 720p)</option>
+                            <option value="1920*1080">1920x1080 (16:9 1080p)</option>
+                            <option value="720*1280">720x1280 (9:16 720p)</option>
+                            <option value="960*960">960x960 (1:1 720p)</option>
+                            <option value="1080*1920">1080x1920 (9:16 1080p)</option>
+                            <option value="1440*1440">1440x1440 (1:1 1080p)</option>
+                        </select>
+                    </label>
+                    <label>
+                        Duration (seconds)
+                        <input type="number" id="input-video-duration" min="2" max="15" value="5" />
+                    </label>
+                </section>
+                <button id="btn-save-settings" class="btn btn-primary">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Prompt Viewer Modal -->
+    <div id="prompt-modal" class="modal" style="display:none">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content modal-small">
+            <div class="modal-header">
+                <h2>Video Prompt</h2>
+                <button class="btn-close" id="btn-close-prompt">&times;</button>
+            </div>
+            <div class="modal-body">
+                <pre id="prompt-modal-text"></pre>
+            </div>
+        </div>
+    </div>
+
+    <script src="/scripts/state.js"></script>
+    <script src="/scripts/api.js"></script>
+    <script src="/scripts/ui/video-player.js"></script>
+    <script src="/scripts/ui/chat-history.js"></script>
+    <script src="/scripts/ui/input-bar.js"></script>
+    <script src="/scripts/ui/settings-panel.js"></script>
+    <script src="/scripts/app.js"></script>
+</body>
+</html>

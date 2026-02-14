@@ -1,0 +1,157 @@
+const fetch = require('node-fetch');
+const fs = require('fs');
+const { pipeline } = require('stream/promises');
+const VideoAdapter = require('./video-adapter');
+const { WAN_REGION_URLS } = require('../../constants');
+
+const SUBMIT_TIMEOUT = 30000;  // 30s for job submission
+const POLL_TIMEOUT = 15000;    // 15s for status checks
+const DOWNLOAD_TIMEOUT = 300000; // 5min for video download
+
+class WanAdapter extends VideoAdapter {
+    getInfo() {
+        return {
+            name: 'wan',
+            requiredSecrets: ['dashscopeApiKey'],
+            capabilities: {
+                maxDuration: 15,
+                defaultDuration: 5,
+                resolutions: ['1920*1080', '1280*720', '720*1280', '960*960'],
+                models: ['wan2.6-t2v', 'wan2.5-t2v-preview', 'wan2.2-t2v-plus'],
+            },
+        };
+    }
+
+    async testConnection(secrets, config = {}) {
+        if (!secrets.dashscopeApiKey) {
+            return { ok: false, error: 'No API key provided' };
+        }
+        const region = config.region || 'beijing';
+        const baseUrl = WAN_REGION_URLS[region];
+        if (!baseUrl) return { ok: false, error: `Unknown region: ${region}` };
+
+        try {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 10000);
+            // Query a fake task — valid key returns UNKNOWN status, invalid key returns auth error
+            const res = await fetch(`${baseUrl}/tasks/test-connection-probe`, {
+                headers: { 'Authorization': `Bearer ${secrets.dashscopeApiKey}` },
+                signal: controller.signal,
+            });
+            clearTimeout(timeout);
+            if (res.status === 401 || res.status === 403) {
+                return { ok: false, error: 'Invalid API key or key does not match this region' };
+            }
+            // Any other response (including 404 / UNKNOWN task) means the key authenticated
+            return { ok: true };
+        } catch (err) {
+            if (err.name === 'AbortError') {
+                return { ok: false, error: `Connection to ${region} timed out — wrong region?` };
+            }
+            return { ok: false, error: err.message };
+        }
+    }
+
+    async submitJob({ prompt, size, duration, config, secrets }) {
+        const region = config.region || 'beijing';
+        const baseUrl = WAN_REGION_URLS[region];
+        if (!baseUrl) throw new Error(`Unknown Wan region: ${region}`);
+
+        const model = config.model || 'wan2.6-t2v';
+        const body = {
+            model,
+            input: { prompt },
+            parameters: {
+                size: size || config.defaultSize || '1280*720',
+                duration: duration || config.defaultDuration || 5,
+                prompt_extend: config.promptExtend !== false,
+            },
+        };
+
+        console.log(`[Wan] Submitting job: region=${region}, model=${model}, size=${body.parameters.size}`);
+
+        let res;
+        try {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), SUBMIT_TIMEOUT);
+            res = await fetch(`${baseUrl}/services/aigc/video-generation/video-synthesis`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${secrets.dashscopeApiKey}`,
+                    'X-DashScope-Async': 'enable',
+                },
+                body: JSON.stringify(body),
+                signal: controller.signal,
+            });
+            clearTimeout(timeout);
+        } catch (err) {
+            if (err.name === 'AbortError') {
+                throw new Error('Wan API submission timed out after 30s — check your network or API region setting');
+            }
+            throw new Error(`Wan API connection failed: ${err.message}`);
+        }
+
+        let data;
+        try {
+            data = await res.json();
+        } catch {
+            throw new Error(`Wan API returned invalid response (HTTP ${res.status})`);
+        }
+
+        if (!res.ok || !data.output?.task_id) {
+            const errMsg = data.message || data.code || `HTTP ${res.status}`;
+            throw new Error(`Wan submitJob failed: ${errMsg}`);
+        }
+
+        console.log(`[Wan] Job submitted: taskId=${data.output.task_id}`);
+        return { taskId: data.output.task_id };
+    }
+
+    async getJobStatus(taskId, secrets, config = {}) {
+        const region = config.region || 'beijing';
+        const baseUrl = WAN_REGION_URLS[region];
+        if (!baseUrl) throw new Error(`Unknown Wan region: ${region}`);
+
+        let res;
+        try {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), POLL_TIMEOUT);
+            res = await fetch(`${baseUrl}/tasks/${taskId}`, {
+                headers: { 'Authorization': `Bearer ${secrets.dashscopeApiKey}` },
+                signal: controller.signal,
+            });
+            clearTimeout(timeout);
+        } catch (err) {
+            if (err.name === 'AbortError') {
+                return { status: 'POLL_TIMEOUT', videoUrl: null, error: 'Status check timed out' };
+            }
+            return { status: 'POLL_ERROR', videoUrl: null, error: err.message };
+        }
+
+        let data;
+        try {
+            data = await res.json();
+        } catch {
+            return { status: 'POLL_ERROR', videoUrl: null, error: `Invalid response (HTTP ${res.status})` };
+        }
+
+        const status = data.output?.task_status || 'UNKNOWN';
+        return {
+            status,
+            videoUrl: data.output?.video_url || null,
+            error: data.output?.message || null,
+        };
+    }
+
+    async downloadResult(videoUrl, outputPath) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), DOWNLOAD_TIMEOUT);
+        const res = await fetch(videoUrl, { signal: controller.signal });
+        clearTimeout(timeout);
+        if (!res.ok) throw new Error(`Failed to download video: HTTP ${res.status}`);
+        await pipeline(res.body, fs.createWriteStream(outputPath));
+    }
+}
+
+module.exports = WanAdapter;

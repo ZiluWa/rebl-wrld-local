@@ -1,0 +1,17 @@
+{
+  "name": "rebl-wrld",
+  "version": "0.1.0",
+  "description": "Interactive AI video generation — describe a scene, get a video",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.18.0",
+    "node-fetch": "^2.7.0",
+    "sanitize-filename": "^1.6.3",
+    "uuid": "^9.0.0",
+    "write-file-atomic": "^5.0.0"
+  }
+}
