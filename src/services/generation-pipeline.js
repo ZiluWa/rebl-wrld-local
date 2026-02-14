@@ -25,10 +25,11 @@ async function loadConfig() {
  * @param {object} params
  * @param {string} params.userInput
  * @param {Array} params.history - Previous session messages
+ * @param {object} [params.character] - Optional active character card data
  * @param {object} res - Express response (for SSE)
  * @returns {Promise<{ videoPrompt: string, videoId?: string, videoPath?: string }>}
  */
-async function runPipeline({ userInput, history, res }) {
+async function runPipeline({ userInput, history, character, res }) {
     const { settings, secrets } = await loadConfig();
 
     // Phase 1: LLM generates video prompt
@@ -37,7 +38,7 @@ async function runPipeline({ userInput, history, res }) {
     const llm = llmAdapters[settings.llm.backend];
     if (!llm) throw new Error(`Unknown LLM backend: ${settings.llm.backend}`);
 
-    const { systemPrompt, messages } = buildPrompt(history, userInput);
+    const { systemPrompt, messages } = buildPrompt(history, userInput, character);
 
     const llmResult = await llm.generate({
         messages,

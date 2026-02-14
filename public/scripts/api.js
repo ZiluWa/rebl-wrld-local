@@ -150,9 +150,36 @@ const API = (() => {
         return { abort: () => controller.abort() };
     }
 
+    async function importCharacter(file) {
+        const form = new FormData();
+        form.append('card', file);
+        const res = await fetch(`${BASE}/api/characters/import`, { method: 'POST', body: form });
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.error || `Import failed (HTTP ${res.status})`);
+        }
+        return res.json();
+    }
+
+    async function listCharacters() {
+        const res = await fetch(`${BASE}/api/characters`);
+        return res.json();
+    }
+
+    async function getCharacter(id) {
+        const res = await fetch(`${BASE}/api/characters/${id}`);
+        return res.json();
+    }
+
+    async function deleteCharacter(id) {
+        const res = await fetch(`${BASE}/api/characters/${id}`, { method: 'DELETE' });
+        return res.json();
+    }
+
     return {
         getSettings, putSettings, getSecretsMask, putSecrets, testKeys,
         listSessions, createSession, loadSession, appendMessage, deleteSession,
         generate,
+        importCharacter, listCharacters, getCharacter, deleteCharacter,
     };
 })();

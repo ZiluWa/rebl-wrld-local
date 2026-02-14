@@ -1,14 +1,30 @@
 const express = require('express');
+const fs = require('fs');
+const path = require('path');
+const sanitize = require('sanitize-filename');
 const { runPipeline, abortGeneration, sendSSE } = require('../services/generation-pipeline');
+
+const CHARACTERS_DIR = path.resolve(__dirname, '../../data/characters');
 
 const router = express.Router();
 
 // POST /api/generate — main generation endpoint (SSE)
 router.post('/', async (req, res) => {
-    const { userInput, sessionId, history } = req.body;
+    const { userInput, sessionId, history, characterId } = req.body;
 
     if (!userInput || !userInput.trim()) {
         return res.status(400).json({ error: 'userInput is required' });
+    }
+
+    // Load character data if a character is active
+    let character = null;
+    if (characterId) {
+        try {
+            const cardPath = path.join(CHARACTERS_DIR, sanitize(characterId), 'card.json');
+            character = JSON.parse(await fs.promises.readFile(cardPath, 'utf-8'));
+        } catch {
+            // Character not found, proceed without
+        }
     }
 
     // Set up SSE
@@ -30,6 +46,7 @@ router.post('/', async (req, res) => {
         const result = await runPipeline({
             userInput: userInput.trim(),
             history: history || [],
+            character,
             res,
         });
 

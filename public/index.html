@@ -31,6 +31,16 @@
 
         <div id="chat-history"></div>
 
+        <div id="character-bar">
+            <div id="active-character" style="display:none">
+                <img id="active-char-avatar" class="char-avatar" />
+                <span id="active-char-name" class="char-name"></span>
+                <button id="btn-clear-char" class="btn btn-small btn-secondary" title="Remove character">x</button>
+            </div>
+            <button id="btn-import-char" class="btn btn-small btn-secondary">Import Card</button>
+            <input type="file" id="file-import-char" accept=".png" style="display:none" />
+        </div>
+
         <div id="input-area">
             <textarea id="user-input" placeholder="What happens next? (actions, dialogue, choices...)" rows="2"></textarea>
             <button id="btn-send" class="btn btn-primary">Go</button>
@@ -122,6 +132,7 @@
     <script src="/scripts/ui/chat-history.js"></script>
     <script src="/scripts/ui/input-bar.js"></script>
     <script src="/scripts/ui/settings-panel.js"></script>
+    <script src="/scripts/ui/character-panel.js"></script>
     <script src="/scripts/app.js"></script>
 </body>
 </html>

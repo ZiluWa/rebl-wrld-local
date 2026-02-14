@@ -97,8 +97,9 @@
         }
 
         // Start generation
+        const activeChar = State.get('activeCharacter');
         const gen = API.generate(
-            { userInput: text, sessionId, history: messages },
+            { userInput: text, sessionId, history: messages, characterId: activeChar?.id },
             {
                 onToken(token) {
                     streamedText += token;

@@ -1,4 +1,4 @@
-const SYSTEM_PROMPT = `You are a visual storyteller. You are creating an interactive video story with the user. The user drives the story by giving you input — actions, dialogue, choices, plot directions, character introductions, or anything they want to happen next.
+const BASE_SYSTEM_PROMPT = `You are a visual storyteller. You are creating an interactive video story with the user. The user drives the story by giving you input — actions, dialogue, choices, plot directions, character introductions, or anything they want to happen next.
 
 Your job is to continue the story by writing a detailed video prompt that will be fed into a text-to-video AI model. The generated video IS the story — there is no separate text narration. Everything the audience experiences comes through the video.
 
@@ -9,20 +9,49 @@ Rules:
 - Include: camera angle, shot type, lighting, composition, character appearance, action, emotion, environment details.
 - Show don't tell — translate abstract story beats into concrete visual action.
 - Keep characters visually consistent across prompts (same clothing, features, etc. unless the story changes them).
-- Maximum 1500 characters.
-
-Example:
-User: "I walk into a dark tavern and sit at the bar"
-Output: "Medium shot, low warm lighting from scattered candle sconces, slight haze in the air. A figure in a worn leather jacket pushes through heavy oak doors into a dimly lit medieval tavern. Rough wooden tables, a few hooded patrons hunched over drinks. The figure walks to a long bar counter, pulls out a creaky stool, and sits down. The bartender, a heavyset man with a scarred cheek and rolled sleeves, glances over while polishing a tankard. The camera slowly pushes in on the figure from behind, framing them against the amber glow of shelved bottles."`;
+- Maximum 1500 characters.`;
 
 /**
  * Build the messages array for DeepSeek from session history + new user input.
  * @param {Array} history - Previous messages from the session
  * @param {string} userInput - The new user message
+ * @param {object} [character] - Optional imported character card data
  * @returns {{ systemPrompt: string, messages: Array<{role: string, content: string}> }}
  */
-function buildPrompt(history, userInput) {
+function buildPrompt(history, userInput, character) {
+    let systemPrompt = BASE_SYSTEM_PROMPT;
+
+    // Inject character context if a card is active
+    if (character) {
+        const charContext = [];
+        charContext.push(`\n\nYou are telling a story featuring the following character:`);
+        charContext.push(`Name: ${character.name}`);
+
+        if (character.description) {
+            // Replace {{user}} with "the viewer" for video context
+            const desc = character.description.replace(/\{\{user\}\}/gi, 'the protagonist');
+            charContext.push(`Description & Appearance: ${desc}`);
+        }
+        if (character.personality) {
+            charContext.push(`Personality: ${character.personality}`);
+        }
+        if (character.scenario) {
+            const scenario = character.scenario.replace(/\{\{user\}\}/gi, 'the protagonist');
+            charContext.push(`Scenario/Setting: ${scenario}`);
+        }
+
+        charContext.push(`\nIMPORTANT: Keep ${character.name}'s visual appearance consistent in every video prompt. Use their physical description details (hair, eyes, clothing, build, distinguishing features) in every prompt they appear in.`);
+
+        systemPrompt += charContext.join('\n');
+    }
+
     const messages = [];
+
+    // If character has a first message and history is empty, use it as story opener
+    if (character && character.firstMessage && history.length === 0) {
+        const firstMsg = character.firstMessage.replace(/\{\{user\}\}/gi, 'the protagonist').replace(/\{\{char\}\}/gi, character.name);
+        messages.push({ role: 'assistant', content: `[Story opener context: ${firstMsg}]` });
+    }
 
     // Include recent history for story context (last 20 messages)
     const recent = history.slice(-20);
@@ -30,15 +59,13 @@ function buildPrompt(history, userInput) {
         if (msg.type === 'user') {
             messages.push({ role: 'user', content: msg.text });
         } else if (msg.type === 'assistant' && msg.videoPrompt) {
-            // Include previous video prompts so DeepSeek maintains story continuity
             messages.push({ role: 'assistant', content: msg.videoPrompt });
         }
     }
 
-    // Add the new user input
     messages.push({ role: 'user', content: userInput });
 
-    return { systemPrompt: SYSTEM_PROMPT, messages };
+    return { systemPrompt, messages };
 }
 
-module.exports = { buildPrompt, SYSTEM_PROMPT };
+module.exports = { buildPrompt, BASE_SYSTEM_PROMPT };
