@@ -77,9 +77,13 @@ const ChatHistory = (() => {
         } else if (msg.type === 'generating') {
             entry.innerHTML = `
                 <div class="streaming-text" id="streaming-${msg.id || 'current'}"></div>
+                <details class="chat-video-prompt-details" id="gen-prompt-${msg.id || 'current'}" style="display:none">
+                    <summary>Video Prompt</summary>
+                    <div class="chat-video-prompt-text" id="gen-prompt-text-${msg.id || 'current'}"></div>
+                </details>
                 <div class="chat-video-row">
                     <div class="chat-video-info">
-                        <span class="status-text generating">${msg.statusText || 'Generating video prompt...'}</span>
+                        <span class="status-text generating">${msg.statusText || 'Writing story...'}</span>
                         <div class="progress-bar-container">
                             <div class="progress-bar" id="progress-${msg.id || 'current'}" style="width:0%"></div>
                         </div>
@@ -186,7 +190,7 @@ const ChatHistory = (() => {
     /**
      * Update the currently generating entry (streaming text + progress).
      */
-    function updateGenerating(id, { streamText, statusText, progress }) {
+    function updateGenerating(id, { streamText, statusText, progress, videoPromptText }) {
         const streamEl = document.getElementById(`streaming-${id}`);
         if (streamEl && streamText !== undefined) {
             streamEl.textContent = streamText;
@@ -200,6 +204,15 @@ const ChatHistory = (() => {
         if (entry && statusText) {
             const statusEl = entry.querySelector('.status-text');
             if (statusEl) statusEl.textContent = statusText;
+        }
+        // Show video prompt during generation
+        if (videoPromptText !== undefined) {
+            const promptContainer = document.getElementById(`gen-prompt-${id}`);
+            const promptTextEl = document.getElementById(`gen-prompt-text-${id}`);
+            if (promptContainer && promptTextEl) {
+                promptTextEl.textContent = videoPromptText;
+                promptContainer.style.display = '';
+            }
         }
     }
 

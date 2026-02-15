@@ -79,25 +79,29 @@
         let streamedText = '';
         let videoPrompt = '';
         let storyText = '';
-        let videoTimer = null;
+        let progressTimer = null;
         let videoStartTime = null;
 
-        function startVideoTimer() {
+        function startProgressTimer() {
             videoStartTime = Date.now();
-            videoTimer = setInterval(() => {
-                const elapsed = Math.round((Date.now() - videoStartTime) / 1000);
-                const min = Math.floor(elapsed / 60);
-                const sec = elapsed % 60;
+            const totalMs = 180000; // assume 3 minutes total
+            progressTimer = setInterval(() => {
+                const elapsed = Date.now() - videoStartTime;
+                const elapsedSec = Math.round(elapsed / 1000);
+                const min = Math.floor(elapsedSec / 60);
+                const sec = elapsedSec % 60;
                 const timeStr = min > 0 ? `${min}m ${sec}s` : `${sec}s`;
-                const current = State.get('_videoStatus') || 'PENDING';
+                // Ease to 90% over 3 min — fast at start, slows down
+                const pct = Math.min(90, 90 * (1 - Math.exp(-3 * elapsed / totalMs)));
                 ChatHistory.updateGenerating(genId, {
-                    statusText: `Video ${current}... ${timeStr} elapsed (typically 1-3 min)`,
+                    statusText: `Generating video... ${timeStr}`,
+                    progress: Math.round(pct),
                 });
             }, 1000);
         }
 
-        function stopVideoTimer() {
-            if (videoTimer) { clearInterval(videoTimer); videoTimer = null; }
+        function stopProgressTimer() {
+            if (progressTimer) { clearInterval(progressTimer); progressTimer = null; }
         }
 
         // Build history from active path, excluding the parent user message
@@ -118,31 +122,17 @@
                     if (data.phase === 'llm' && data.status === 'done') {
                         videoPrompt = data.videoPrompt || streamedText;
                         storyText = data.story || '';
-                        // Show story text instead of raw JSON during video phase
                         if (storyText) {
                             ChatHistory.updateGenerating(genId, { streamText: storyText });
                         }
-                        State.set('_videoStatus', 'SUBMITTING');
-                        startVideoTimer();
-                        ChatHistory.updateGenerating(genId, {
-                            statusText: 'Submitting to video model... (typically takes 1-3 min total)',
-                            progress: 10,
-                        });
-                    }
-                    if (data.phase === 'video' && data.status === 'uploading_reference') {
-                        ChatHistory.updateGenerating(genId, {
-                            statusText: 'Uploading character reference image...',
-                            progress: 8,
-                        });
-                    }
-                    if (data.phase === 'video' && data.status === 'submitted') {
-                        State.set('_videoStatus', 'PENDING');
+                        ChatHistory.updateGenerating(genId, { videoPromptText: videoPrompt });
+                        startProgressTimer();
                     }
                     if (data.phase === 'video' && data.status === 'downloading') {
-                        stopVideoTimer();
+                        stopProgressTimer();
                         ChatHistory.updateGenerating(genId, {
                             statusText: 'Downloading video...',
-                            progress: 90,
+                            progress: 95,
                         });
                     }
                 },
@@ -150,7 +140,7 @@
                     State.set('_videoStatus', data.status);
                 },
                 async onDone(data) {
-                    stopVideoTimer();
+                    stopProgressTimer();
                     const newAssistantMsg = {
                         type: 'assistant',
                         id: BranchUtils.newId(),
@@ -320,25 +310,29 @@
         let streamedText = '';
         let videoPrompt = '';
         let storyText = '';
-        let videoTimer = null;
+        let progressTimer = null;
         let videoStartTime = null;
 
-        function startVideoTimer() {
+        function startProgressTimer() {
             videoStartTime = Date.now();
-            videoTimer = setInterval(() => {
-                const elapsed = Math.round((Date.now() - videoStartTime) / 1000);
-                const min = Math.floor(elapsed / 60);
-                const sec = elapsed % 60;
+            const totalMs = 180000; // assume 3 minutes total
+            progressTimer = setInterval(() => {
+                const elapsed = Date.now() - videoStartTime;
+                const elapsedSec = Math.round(elapsed / 1000);
+                const min = Math.floor(elapsedSec / 60);
+                const sec = elapsedSec % 60;
                 const timeStr = min > 0 ? `${min}m ${sec}s` : `${sec}s`;
-                const current = State.get('_videoStatus') || 'PENDING';
+                // Ease to 90% over 3 min — fast at start, slows down
+                const pct = Math.min(90, 90 * (1 - Math.exp(-3 * elapsed / totalMs)));
                 ChatHistory.updateGenerating(genId, {
-                    statusText: `Video ${current}... ${timeStr} elapsed (typically 1-3 min)`,
+                    statusText: `Generating video... ${timeStr}`,
+                    progress: Math.round(pct),
                 });
             }, 1000);
         }
 
-        function stopVideoTimer() {
-            if (videoTimer) { clearInterval(videoTimer); videoTimer = null; }
+        function stopProgressTimer() {
+            if (progressTimer) { clearInterval(progressTimer); progressTimer = null; }
         }
 
         // Collect reference image paths (from attach button)
@@ -360,41 +354,25 @@
                     if (data.phase === 'llm' && data.status === 'done') {
                         videoPrompt = data.videoPrompt || streamedText;
                         storyText = data.story || '';
-                        // Show story text instead of raw JSON during video phase
                         if (storyText) {
                             ChatHistory.updateGenerating(genId, { streamText: storyText });
                         }
-                        State.set('_videoStatus', 'SUBMITTING');
-                        startVideoTimer();
-                        ChatHistory.updateGenerating(genId, {
-                            statusText: 'Submitting to video model... (typically takes 1-3 min total)',
-                            progress: 10,
-                        });
-                    }
-                    if (data.phase === 'video' && data.status === 'uploading_reference') {
-                        ChatHistory.updateGenerating(genId, {
-                            statusText: 'Uploading character reference image...',
-                            progress: 8,
-                        });
-                    }
-                    if (data.phase === 'video' && data.status === 'submitted') {
-                        State.set('_videoStatus', 'PENDING');
+                        ChatHistory.updateGenerating(genId, { videoPromptText: videoPrompt });
+                        startProgressTimer();
                     }
                     if (data.phase === 'video' && data.status === 'downloading') {
-                        stopVideoTimer();
+                        stopProgressTimer();
                         ChatHistory.updateGenerating(genId, {
                             statusText: 'Downloading video...',
-                            progress: 90,
+                            progress: 95,
                         });
                     }
                 },
                 onVideoProgress(data) {
                     State.set('_videoStatus', data.status);
-                    const statusMap = { PENDING: 30, RUNNING: 60 };
-                    const progress = statusMap[data.status] || 50;
                 },
                 async onDone(data) {
-                    stopVideoTimer();
+                    stopProgressTimer();
                     const assistantMsg = {
                         type: 'assistant',
                         id: BranchUtils.newId(),

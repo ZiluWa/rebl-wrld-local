@@ -24,12 +24,12 @@ PACING:
 - NEVER let two consecutive scenes feel similar in tone or structure.
 
 VIDEO PROMPT (for the "videoPrompt" field):
-- Describe what the camera SEES — environment, lighting, character appearance, physical action, body language.
-- Show don't tell — emotions through gesture, tension through staging, danger through environment.
-- Keep characters visually consistent across scenes (same clothing, features, etc.).
-- One continuous shot, 5-10 seconds of footage.
-- Maximum 800 characters. Be dense and specific.
-- Do NOT include camera angles or shot types — let the video model decide.`;
+- The video prompt must describe ACTION and CHANGE, not a static image. Something must HAPPEN — a person moves, an object falls, a door opens, an expression shifts, a crowd reacts. Describe the progression from the start of the clip to the end.
+- Include SOUND and SPEECH when relevant. Describe what is heard: dialogue ("she shouts 'run!'"), ambient sounds (rain hammering on metal, footsteps echoing), music (tense strings building), sound effects (a gunshot, glass shattering, a phone ringing). Sound brings the scene alive.
+- Describe character appearance consistently (same clothing, features, etc. across scenes).
+- Environment, lighting, weather, time of day — ground the scene in a specific place and mood.
+- Body language and facial expressions — show emotion through physicality.
+- Maximum 800 characters. Be dense, specific, and dynamic.`;
 
 /**
  * Story-phase nudges injected AFTER chat history (post-history instructions).
