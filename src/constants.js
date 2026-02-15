@@ -18,7 +18,7 @@ const DEFAULT_SETTINGS = {
         temperature: 0.7,
     },
     video: {
-        backend: 'kling',
+        backend: 'wan',
         model: 'auto',
         region: 'beijing',
         defaultSize: '1280*720',
