@@ -4,6 +4,7 @@
 const CharacterPanel = (() => {
     const importBtn = document.getElementById('btn-import-char');
     const fileInput = document.getElementById('file-import-char');
+    const importHint = document.querySelector('.import-hint');
     const activeCharEl = document.getElementById('active-character');
     const avatarImg = document.getElementById('active-char-avatar');
     const nameSpan = document.getElementById('active-char-name');
@@ -22,12 +23,14 @@ const CharacterPanel = (() => {
             const card = await API.importCharacter(file);
             State.set('activeCharacter', card);
             showActive(card);
-            importBtn.textContent = 'Import Card';
+
+            // Auto-generate the first video from the card
+            State.set('_retryInput', '[Begin the story]');
         } catch (err) {
             alert('Import failed: ' + err.message);
-            importBtn.textContent = 'Import Card';
         } finally {
             importBtn.disabled = false;
+            importBtn.textContent = 'Import SillyTavern Card';
             fileInput.value = '';
         }
     });
@@ -41,12 +44,16 @@ const CharacterPanel = (() => {
         avatarImg.src = card.avatarPath;
         nameSpan.textContent = card.name;
         activeCharEl.style.display = 'flex';
+        importBtn.textContent = 'Change Card';
+        if (importHint) importHint.style.display = 'none';
     }
 
     function hideActive() {
         activeCharEl.style.display = 'none';
         avatarImg.src = '';
         nameSpan.textContent = '';
+        importBtn.textContent = 'Import SillyTavern Card';
+        if (importHint) importHint.style.display = '';
     }
 
     // Restore from state if needed

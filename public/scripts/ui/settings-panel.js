@@ -23,6 +23,8 @@ const SettingsPanel = (() => {
         modal.style.display = 'none';
     }
 
+    const videoModelSelect = document.getElementById('select-video-model');
+
     async function loadCurrent() {
         try {
             const [settings, secrets] = await Promise.all([
@@ -31,6 +33,7 @@ const SettingsPanel = (() => {
             ]);
             document.getElementById('select-llm-model').value = settings.llm?.model || 'deepseek-chat';
             document.getElementById('input-temperature').value = settings.llm?.temperature ?? 0.7;
+            videoModelSelect.value = settings.video?.model || 'wan2.6-t2v';
             document.getElementById('select-wan-region').value = settings.video?.region || 'beijing';
             document.getElementById('select-video-size').value = settings.video?.defaultSize || '1280*720';
             document.getElementById('input-video-duration').value = settings.video?.defaultDuration || 5;
@@ -93,6 +96,7 @@ const SettingsPanel = (() => {
                     temperature: parseFloat(document.getElementById('input-temperature').value),
                 },
                 video: {
+                    model: videoModelSelect.value,
                     region: document.getElementById('select-wan-region').value,
                     defaultSize: document.getElementById('select-video-size').value,
                     defaultDuration: parseInt(document.getElementById('input-video-duration').value),

@@ -88,6 +88,18 @@ router.post('/test-keys', async (req, res, next) => {
     }
 });
 
+// GET /api/settings/usage — get usage stats and estimated costs
+router.get('/usage', async (req, res, next) => {
+    try {
+        const { loadUsage, estimateCosts } = require('../services/usage-tracker');
+        const usage = await loadUsage();
+        const costs = estimateCosts(usage);
+        res.json({ usage, costs });
+    } catch (err) {
+        next(err);
+    }
+});
+
 function deepMerge(target, source) {
     const result = { ...target };
     for (const key of Object.keys(source)) {

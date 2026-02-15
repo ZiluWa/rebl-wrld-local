@@ -40,6 +40,7 @@ class DeepSeekAdapter extends LLMAdapter {
             max_tokens: config.maxTokens || 1024,
             temperature: config.temperature ?? 0.7,
             stream: true,
+            stream_options: { include_usage: true },
         };
 
         const res = await fetch(`${baseUrl}/chat/completions`, {
@@ -58,6 +59,7 @@ class DeepSeekAdapter extends LLMAdapter {
         }
 
         let fullText = '';
+        let usage = null;
         const reader = res.body;
 
         await new Promise((resolve, reject) => {
@@ -81,6 +83,9 @@ class DeepSeekAdapter extends LLMAdapter {
                             fullText += delta;
                             if (onToken) onToken(delta);
                         }
+                        if (parsed.usage) {
+                            usage = parsed.usage;
+                        }
                     } catch {
                         // skip malformed chunks
                     }
@@ -92,7 +97,13 @@ class DeepSeekAdapter extends LLMAdapter {
         });
 
         this._abortController = null;
-        return { text: fullText };
+        return {
+            text: fullText,
+            usage: usage ? {
+                inputTokens: usage.prompt_tokens || 0,
+                outputTokens: usage.completion_tokens || 0,
+            } : null,
+        };
     }
 
     abort() {

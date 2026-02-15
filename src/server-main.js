@@ -12,6 +12,7 @@ const sessionsRouter = require('./endpoints/sessions');
 const generateRouter = require('./endpoints/generate');
 const videosRouter = require('./endpoints/videos');
 const charactersRouter = require('./endpoints/characters');
+const referencesRouter = require('./endpoints/references');
 
 async function ensureDirectories() {
     const dirs = [DATA_DIR, SESSIONS_DIR, VIDEOS_DIR];
@@ -45,6 +46,7 @@ async function initServer() {
     app.use('/api/generate', generateRouter);
     app.use('/api/videos', videosRouter);
     app.use('/api/characters', charactersRouter);
+    app.use('/api/references', referencesRouter);
 
     // Error handler
     app.use((err, req, res, next) => {

@@ -47,6 +47,8 @@
         State.set('sessionId', session.id);
         State.set('messages', []);
         State.set('currentVideo', null);
+        ReferenceImages.clear();
+        SessionPicker.loadSessions();
     });
 
     // --- Generation flow ---
@@ -61,13 +63,23 @@
         InputBar.clear();
 
         // Add user message to chat
-        const userMsg = { type: 'user', text, timestamp: Date.now() };
+        const activeChar = State.get('activeCharacter');
+        const displayText = (text === '[Begin the story]' && activeChar)
+            ? `Started a story with ${activeChar.name}`
+            : text;
+        const userMsg = { type: 'user', text: displayText, timestamp: Date.now() };
         const messages = State.get('messages') || [];
         messages.push(userMsg);
         State.set('messages', [...messages]);
 
         // Save user message to session
         await API.appendMessage(sessionId, userMsg);
+
+        // Auto-title session from first message
+        if (messages.length === 1) {
+            const title = displayText.slice(0, 60) + (displayText.length > 60 ? '...' : '');
+            API.updateSession(sessionId, { title }).then(() => SessionPicker.loadSessions());
+        }
 
         // Add generating placeholder
         const genId = 'current';
@@ -96,10 +108,12 @@
             if (videoTimer) { clearInterval(videoTimer); videoTimer = null; }
         }
 
+        // Collect reference image paths (from attach button)
+        const refPaths = ReferenceImages.getLocalPaths();
+
         // Start generation
-        const activeChar = State.get('activeCharacter');
         const gen = API.generate(
-            { userInput: text, sessionId, history: messages, characterId: activeChar?.id },
+            { userInput: text, sessionId, history: messages, characterId: activeChar?.id, referenceImagePaths: refPaths },
             {
                 onToken(token) {
                     streamedText += token;
@@ -113,6 +127,12 @@
                         ChatHistory.updateGenerating(genId, {
                             statusText: 'Submitting to video model... (typically takes 1-3 min total)',
                             progress: 10,
+                        });
+                    }
+                    if (data.phase === 'video' && data.status === 'uploading_reference') {
+                        ChatHistory.updateGenerating(genId, {
+                            statusText: 'Uploading character reference image...',
+                            progress: 8,
                         });
                     }
                     if (data.phase === 'video' && data.status === 'submitted') {
@@ -159,6 +179,7 @@
 
                     State.set('generating', false);
                     InputBar.setEnabled(true);
+                    refreshCosts();
                 },
                 onError(error) {
                     stopVideoTimer();
@@ -180,6 +201,22 @@
         }
     });
 
+    // --- Cost display ---
+    const costEl = document.getElementById('cost-display');
+    async function refreshCosts() {
+        try {
+            const { costs, usage } = await API.getUsage();
+            if (costs.total > 0) {
+                costEl.textContent = `$${costs.total.toFixed(3)}`;
+                costEl.title = `LLM: ${usage.llm.calls} calls, ${usage.llm.inputTokens + usage.llm.outputTokens} tokens ($${costs.llm.toFixed(3)})\nVideo: ${usage.video.calls} clips, ${usage.video.totalSeconds}s ($${costs.video.toFixed(3)})`;
+            } else {
+                costEl.textContent = '$0.00';
+            }
+        } catch { /* ignore */ }
+    }
+    refreshCosts();
+
     // --- Boot ---
     await ensureSession();
+    SessionPicker.loadSessions();
 })();

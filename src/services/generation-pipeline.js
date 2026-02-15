@@ -2,9 +2,11 @@ const fs = require('fs');
 const path = require('path');
 const { v4: uuidv4 } = require('uuid');
 const { buildPrompt } = require('./prompt-builder');
+const { uploadToPublicUrl } = require('./image-uploader');
 const DeepSeekAdapter = require('../adapters/llm/deepseek-adapter');
 const WanAdapter = require('../adapters/video/wan-adapter');
-const { SETTINGS_PATH, SECRETS_PATH, VIDEOS_DIR } = require('../constants');
+const { SETTINGS_PATH, SECRETS_PATH, VIDEOS_DIR, WAN_MODELS } = require('../constants');
+const { recordLLMUsage, recordVideoUsage } = require('./usage-tracker');
 
 const llmAdapters = { deepseek: new DeepSeekAdapter() };
 const videoAdapters = { wan: new WanAdapter() };
@@ -29,8 +31,13 @@ async function loadConfig() {
  * @param {object} res - Express response (for SSE)
  * @returns {Promise<{ videoPrompt: string, videoId?: string, videoPath?: string }>}
  */
-async function runPipeline({ userInput, history, character, res }) {
+async function runPipeline({ userInput, history, character, referenceImagePaths, res }) {
     const { settings, secrets } = await loadConfig();
+
+    // Determine video model type
+    const videoModel = settings.video.model || 'wan2.6-t2v';
+    const modelInfo = WAN_MODELS[videoModel] || { type: 't2v' };
+    const isR2V = modelInfo.type === 'r2v';
 
     // Phase 1: LLM generates video prompt
     sendSSE(res, 'phase', { phase: 'llm', status: 'started' });
@@ -38,7 +45,7 @@ async function runPipeline({ userInput, history, character, res }) {
     const llm = llmAdapters[settings.llm.backend];
     if (!llm) throw new Error(`Unknown LLM backend: ${settings.llm.backend}`);
 
-    const { systemPrompt, messages } = buildPrompt(history, userInput, character);
+    const { systemPrompt, messages } = buildPrompt(history, userInput, character, { isR2V });
 
     const llmResult = await llm.generate({
         messages,
@@ -51,6 +58,11 @@ async function runPipeline({ userInput, history, character, res }) {
     const videoPrompt = llmResult.text.trim();
     sendSSE(res, 'phase', { phase: 'llm', status: 'done', videoPrompt });
 
+    // Record LLM usage
+    if (llmResult.usage) {
+        recordLLMUsage(llmResult.usage.inputTokens, llmResult.usage.outputTokens).catch(() => {});
+    }
+
     // Phase 2: Video generation
     const videoBackend = settings.video.backend;
     const videoAdapter = videoAdapters[videoBackend];
@@ -62,10 +74,30 @@ async function runPipeline({ userInput, history, character, res }) {
 
     sendSSE(res, 'phase', { phase: 'video', status: 'submitting' });
 
+    // Collect all reference images (character avatar + user-uploaded images)
+    let referenceUrls = null;
+    const allRefPaths = [];
+    if (character?.avatarLocalPath) allRefPaths.push(character.avatarLocalPath);
+    if (referenceImagePaths?.length) allRefPaths.push(...referenceImagePaths);
+
+    if (isR2V && allRefPaths.length > 0) {
+        try {
+            sendSSE(res, 'phase', { phase: 'video', status: 'uploading_reference' });
+            referenceUrls = [];
+            for (const refPath of allRefPaths) {
+                const publicUrl = await uploadToPublicUrl(refPath);
+                referenceUrls.push(publicUrl);
+            }
+        } catch (err) {
+            throw new Error(`Failed to upload reference image: ${err.message}`);
+        }
+    }
+
     const { taskId } = await videoAdapter.submitJob({
         prompt: videoPrompt,
         config: settings.video,
         secrets,
+        referenceUrls,
     });
 
     const videoStartTime = Date.now();
@@ -89,6 +121,11 @@ async function runPipeline({ userInput, history, character, res }) {
         if (jobStatus.status === 'SUCCEEDED') {
             sendSSE(res, 'phase', { phase: 'video', status: 'downloading' });
             await videoAdapter.downloadResult(jobStatus.videoUrl, videoPath);
+
+            // Record video usage
+            const videoDuration = jobStatus.usage?.duration || jobStatus.usage?.output_video_duration || settings.video.defaultDuration || 5;
+            recordVideoUsage(videoDuration, settings.video.defaultSize).catch(() => {});
+
             const relPath = `/api/videos/${videoId}.mp4`;
             sendSSE(res, 'done', { videoPrompt, videoId, videoPath: relPath });
             return { videoPrompt, videoId, videoPath: relPath };

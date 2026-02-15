@@ -347,6 +347,18 @@
     border-color: var(--accent);
 }
 
+/* Settings hints */
+.settings-hint {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    line-height: 1.3;
+    margin-top: 2px;
+}
+
+.settings-hint.warning {
+    color: var(--warning);
+}
+
 /* Prompt modal */
 #prompt-modal-text {
     font-family: var(--font-mono);

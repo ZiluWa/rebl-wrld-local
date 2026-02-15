@@ -87,6 +87,30 @@ router.post('/:id/messages', async (req, res, next) => {
     }
 });
 
+// PATCH /api/sessions/:id — update session metadata (title, etc.)
+router.patch('/:id', async (req, res, next) => {
+    try {
+        const filePath = sessionPath(req.params.id);
+        if (!fs.existsSync(filePath)) {
+            return res.status(404).json({ error: 'Session not found' });
+        }
+        const content = await fs.promises.readFile(filePath, 'utf-8');
+        const lines = content.split('\n');
+        if (lines[0]) {
+            const metadata = JSON.parse(lines[0]);
+            if (req.body.title) metadata.title = req.body.title;
+            metadata.updatedAt = Date.now();
+            lines[0] = JSON.stringify(metadata);
+            await writeFileAtomic(filePath, lines.join('\n'));
+            res.json(metadata);
+        } else {
+            res.status(400).json({ error: 'Empty session file' });
+        }
+    } catch (err) {
+        next(err);
+    }
+});
+
 // DELETE /api/sessions/:id — delete session
 router.delete('/:id', async (req, res, next) => {
     try {

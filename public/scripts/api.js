@@ -41,6 +41,11 @@ const API = (() => {
         return res.json();
     }
 
+    async function getUsage() {
+        const res = await fetch(`${BASE}/api/settings/usage`);
+        return res.json();
+    }
+
     async function listSessions() {
         const res = await fetch(`${BASE}/api/sessions`);
         return res.json();
@@ -65,6 +70,15 @@ const API = (() => {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(message),
+        });
+        return res.json();
+    }
+
+    async function updateSession(id, data) {
+        const res = await fetch(`${BASE}/api/sessions/${id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data),
         });
         return res.json();
     }
@@ -150,6 +164,17 @@ const API = (() => {
         return { abort: () => controller.abort() };
     }
 
+    async function uploadReference(file) {
+        const form = new FormData();
+        form.append('image', file);
+        const res = await fetch(`${BASE}/api/references/upload`, { method: 'POST', body: form });
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.error || `Upload failed (HTTP ${res.status})`);
+        }
+        return res.json();
+    }
+
     async function importCharacter(file) {
         const form = new FormData();
         form.append('card', file);
@@ -177,9 +202,10 @@ const API = (() => {
     }
 
     return {
-        getSettings, putSettings, getSecretsMask, putSecrets, testKeys,
-        listSessions, createSession, loadSession, appendMessage, deleteSession,
+        getSettings, putSettings, getSecretsMask, putSecrets, testKeys, getUsage,
+        listSessions, createSession, loadSession, appendMessage, updateSession, deleteSession,
         generate,
+        uploadReference,
         importCharacter, listCharacters, getCharacter, deleteCharacter,
     };
 })();

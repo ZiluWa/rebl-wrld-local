@@ -33,6 +33,12 @@ const WAN_REGION_URLS = {
     virginia: 'https://dashscope-us.aliyuncs.com/api/v1',
 };
 
+const WAN_MODELS = {
+    'wan2.6-t2v': { type: 't2v', maxDuration: 15, label: 'Text-to-Video' },
+    'wan2.6-r2v': { type: 'r2v', maxDuration: 10, label: 'Ref-to-Video (character image)' },
+    'wan2.6-r2v-flash': { type: 'r2v', maxDuration: 10, label: 'Ref-to-Video Flash (faster, audio)' },
+};
+
 module.exports = {
     ROOT_DIR,
     DATA_DIR,
@@ -44,4 +50,5 @@ module.exports = {
     DEFAULTS_DIR,
     DEFAULT_SETTINGS,
     WAN_REGION_URLS,
+    WAN_MODELS,
 };

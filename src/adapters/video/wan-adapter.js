@@ -2,7 +2,7 @@ const fetch = require('node-fetch');
 const fs = require('fs');
 const { pipeline } = require('stream/promises');
 const VideoAdapter = require('./video-adapter');
-const { WAN_REGION_URLS } = require('../../constants');
+const { WAN_REGION_URLS, WAN_MODELS } = require('../../constants');
 
 const SUBMIT_TIMEOUT = 30000;  // 30s for job submission
 const POLL_TIMEOUT = 15000;    // 15s for status checks
@@ -17,7 +17,7 @@ class WanAdapter extends VideoAdapter {
                 maxDuration: 15,
                 defaultDuration: 5,
                 resolutions: ['1920*1080', '1280*720', '720*1280', '960*960'],
-                models: ['wan2.6-t2v', 'wan2.5-t2v-preview', 'wan2.2-t2v-plus'],
+                models: Object.keys(WAN_MODELS),
             },
         };
     }
@@ -52,23 +52,38 @@ class WanAdapter extends VideoAdapter {
         }
     }
 
-    async submitJob({ prompt, size, duration, config, secrets }) {
+    async submitJob({ prompt, size, duration, config, secrets, referenceUrls }) {
         const region = config.region || 'beijing';
         const baseUrl = WAN_REGION_URLS[region];
         if (!baseUrl) throw new Error(`Unknown Wan region: ${region}`);
 
         const model = config.model || 'wan2.6-t2v';
+        const modelInfo = WAN_MODELS[model] || { type: 't2v', maxDuration: 15 };
+        const isR2V = modelInfo.type === 'r2v';
+
+        const requestedDuration = duration || config.defaultDuration || 5;
+        const cappedDuration = Math.min(requestedDuration, modelInfo.maxDuration);
+
         const body = {
             model,
             input: { prompt },
             parameters: {
                 size: size || config.defaultSize || '1280*720',
-                duration: duration || config.defaultDuration || 5,
-                prompt_extend: config.promptExtend !== false,
+                duration: cappedDuration,
             },
         };
 
-        console.log(`[Wan] Submitting job: region=${region}, model=${model}, size=${body.parameters.size}`);
+        // t2v supports prompt_extend; r2v uses shot_type + reference images
+        if (isR2V) {
+            if (referenceUrls && referenceUrls.length > 0) {
+                body.input.reference_urls = referenceUrls;
+            }
+            body.parameters.shot_type = 'single';
+        } else {
+            body.parameters.prompt_extend = config.promptExtend !== false;
+        }
+
+        console.log(`[Wan] Submitting job: region=${region}, model=${model}, type=${modelInfo.type}, size=${body.parameters.size}, refs=${referenceUrls?.length || 0}`);
 
         let res;
         try {
@@ -141,6 +156,7 @@ class WanAdapter extends VideoAdapter {
             status,
             videoUrl: data.output?.video_url || null,
             error: data.output?.message || null,
+            usage: data.usage || null,
         };
     }
 

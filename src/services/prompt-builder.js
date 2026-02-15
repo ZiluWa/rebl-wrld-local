@@ -16,9 +16,10 @@ Rules:
  * @param {Array} history - Previous messages from the session
  * @param {string} userInput - The new user message
  * @param {object} [character] - Optional imported character card data
+ * @param {object} [options] - Options like { isR2V: boolean }
  * @returns {{ systemPrompt: string, messages: Array<{role: string, content: string}> }}
  */
-function buildPrompt(history, userInput, character) {
+function buildPrompt(history, userInput, character, options = {}) {
     let systemPrompt = BASE_SYSTEM_PROMPT;
 
     // Inject character context if a card is active
@@ -42,6 +43,11 @@ function buildPrompt(history, userInput, character) {
 
         charContext.push(`\nIMPORTANT: Keep ${character.name}'s visual appearance consistent in every video prompt. Use their physical description details (hair, eyes, clothing, build, distinguishing features) in every prompt they appear in.`);
 
+        // For r2v models, reference images are passed — use "character1" identifier
+        if (options.isR2V) {
+            charContext.push(`\nVIDEO MODEL NOTE: A reference image of ${character.name} is provided to the video model as "character1". In your video prompt, always refer to ${character.name} as "character1". Example: "character1 walks through the rain". The video model will render character1 using the reference image.`);
+        }
+
         systemPrompt += charContext.join('\n');
     }
 
@@ -63,7 +69,12 @@ function buildPrompt(history, userInput, character) {
         }
     }
 
-    messages.push({ role: 'user', content: userInput });
+    // For auto-start from card import, give the LLM a meaningful opener
+    if (userInput === '[Begin the story]' && character) {
+        messages.push({ role: 'user', content: `Begin the story. Introduce ${character.name} and establish the setting. Use the scenario and character details to create a compelling opening scene.` });
+    } else {
+        messages.push({ role: 'user', content: userInput });
+    }
 
     return { systemPrompt, messages };
 }

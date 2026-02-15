@@ -10,7 +10,7 @@ const router = express.Router();
 
 // POST /api/generate — main generation endpoint (SSE)
 router.post('/', async (req, res) => {
-    const { userInput, sessionId, history, characterId } = req.body;
+    const { userInput, sessionId, history, characterId, referenceImagePaths } = req.body;
 
     if (!userInput || !userInput.trim()) {
         return res.status(400).json({ error: 'userInput is required' });
@@ -20,8 +20,14 @@ router.post('/', async (req, res) => {
     let character = null;
     if (characterId) {
         try {
-            const cardPath = path.join(CHARACTERS_DIR, sanitize(characterId), 'card.json');
+            const charDir = path.join(CHARACTERS_DIR, sanitize(characterId));
+            const cardPath = path.join(charDir, 'card.json');
             character = JSON.parse(await fs.promises.readFile(cardPath, 'utf-8'));
+            // Attach local avatar path for r2v reference upload
+            const avatarPath = path.join(charDir, 'avatar.png');
+            if (fs.existsSync(avatarPath)) {
+                character.avatarLocalPath = avatarPath;
+            }
         } catch {
             // Character not found, proceed without
         }
@@ -47,11 +53,11 @@ router.post('/', async (req, res) => {
             userInput: userInput.trim(),
             history: history || [],
             character,
+            referenceImagePaths: referenceImagePaths || [],
             res,
         });
 
         if (!aborted) {
-            sendSSE(res, 'complete', result);
             res.end();
         }
     } catch (err) {
