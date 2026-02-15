@@ -118,6 +118,7 @@ const ChatHistory = (() => {
             const branchNav = createBranchNav(msg);
             entry.innerHTML = `
                 ${hasStory ? `<div class="chat-story-text">${escapeHtml(msg.story)}</div>` : ''}
+                ${msg.videoPrompt ? `<details class="chat-video-prompt-details"><summary>Video Prompt</summary><div class="chat-video-prompt-text">${escapeHtml(msg.videoPrompt)}</div></details>` : ''}
                 <div class="chat-video-row">
                     ${hasVideo ? `
                         <div class="chat-video-thumb" data-src="${escapeHtml(msg.videoPath)}">
@@ -130,7 +131,6 @@ const ChatHistory = (() => {
                     </div>
                     <div class="chat-video-actions">
                         ${hasVideo ? `<button class="btn btn-small btn-secondary btn-play" data-src="${escapeHtml(msg.videoPath)}">Play</button>` : ''}
-                        <button class="btn btn-small btn-secondary btn-view-prompt" data-prompt="${escapeAttr(msg.videoPrompt || '')}">View Prompt</button>
                         <button class="btn btn-small btn-secondary btn-regenerate" data-msg-id="${msg.id || ''}">Regen</button>
                     </div>
                 </div>
@@ -146,11 +146,6 @@ const ChatHistory = (() => {
         const thumbEl = entry.querySelector('.chat-video-thumb');
         if (thumbEl) {
             thumbEl.addEventListener('click', () => State.set('currentVideo', thumbEl.dataset.src));
-        }
-
-        const promptBtn = entry.querySelector('.btn-view-prompt');
-        if (promptBtn) {
-            promptBtn.addEventListener('click', () => showPromptModal(promptBtn.dataset.prompt));
         }
 
         // Branch navigation arrows

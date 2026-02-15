@@ -87,6 +87,26 @@
     word-break: break-word;
 }
 
+.chat-video-prompt-details {
+    padding: 0 14px;
+}
+
+.chat-video-prompt-details summary {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    cursor: pointer;
+    user-select: none;
+}
+
+.chat-video-prompt-text {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    line-height: 1.5;
+    padding: 6px 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
 .chat-video-row {
     display: flex;
     align-items: center;

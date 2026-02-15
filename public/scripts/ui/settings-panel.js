@@ -29,8 +29,8 @@ const SettingsPanel = (() => {
 
     durationInput.addEventListener('input', () => {
         const val = parseInt(durationInput.value);
-        if (val < 3) {
-            durationHint.textContent = 'Minimum duration is 3 seconds';
+        if (val < 5) {
+            durationHint.textContent = 'Minimum duration is 5 seconds';
             durationHint.style.display = '';
             durationHint.style.color = 'var(--warning)';
         } else if (val > 15) {
@@ -116,7 +116,7 @@ const SettingsPanel = (() => {
                     model: videoModelSelect.value,
                     region: document.getElementById('select-wan-region').value,
                     defaultSize: document.getElementById('select-video-size').value,
-                    defaultDuration: Math.max(3, Math.min(15, parseInt(document.getElementById('input-video-duration').value) || 5)),
+                    defaultDuration: Math.max(5, Math.min(15, parseInt(document.getElementById('input-video-duration').value) || 5)),
                 },
             });
 

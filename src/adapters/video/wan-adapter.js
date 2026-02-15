@@ -76,7 +76,7 @@ class WanAdapter extends VideoAdapter {
         const isI2V = modelInfo.type === 'i2v';
 
         const requestedDuration = duration || config.defaultDuration || 5;
-        const cappedDuration = Math.max(3, Math.min(requestedDuration, modelInfo.maxDuration));
+        const cappedDuration = Math.max(5, Math.min(requestedDuration, modelInfo.maxDuration));
 
         const body = {
             model,
