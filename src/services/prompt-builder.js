@@ -26,9 +26,7 @@ PACING:
 VIDEO PROMPT (for the "videoPrompt" field):
 - The video prompt must describe ACTION and CHANGE, not a static image. Something must HAPPEN — a person moves, an object falls, a door opens, an expression shifts, a crowd reacts. Describe the progression from the start of the clip to the end.
 - Include SOUND and SPEECH when relevant. Describe what is heard: dialogue ("she shouts 'run!'"), ambient sounds (rain hammering on metal, footsteps echoing), music (tense strings building), sound effects (a gunshot, glass shattering, a phone ringing). Sound brings the scene alive.
-- Describe character appearance consistently (same clothing, features, etc. across scenes).
-- Environment, lighting, weather, time of day — ground the scene in a specific place and mood.
-- Body language and facial expressions — show emotion through physicality.
+- Do NOT describe character appearance or environment/lighting — the video model already has the last frame as visual reference. Focus entirely on what CHANGES: movement, action, dialogue, sound.
 - Maximum 800 characters. Be dense, specific, and dynamic.`;
 
 /**
