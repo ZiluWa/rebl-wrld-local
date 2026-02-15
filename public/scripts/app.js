@@ -28,11 +28,22 @@
         State.set('messages', path);
     }
 
-    /** Fork from a given message — truncates view, next send branches from here */
+    /** Fork from a given message — go back to before this message so user can redo */
     function forkFromMessage(messageId) {
-        State.set('activeLeafId', messageId);
+        const allMessages = State.get('allMessages') || [];
+        const index = BranchUtils.buildIndex(allMessages);
+        const msg = index.get(messageId);
+        // Set leaf to the parent so the forked message (and everything after) disappears
+        const parentId = msg?.parentId || null;
+        State.set('activeLeafId', parentId);
         updateActivePath();
         persistActiveLeafId();
+
+        // Update video player to last video on the new path (or clear it)
+        const path = State.get('messages') || [];
+        const lastVideo = [...path].reverse().find(m => m.videoPath);
+        State.set('currentVideo', lastVideo?.videoPath || null);
+
         // Focus input
         const input = document.getElementById('user-input');
         if (input) input.focus();
@@ -88,8 +99,9 @@
             if (videoTimer) { clearInterval(videoTimer); videoTimer = null; }
         }
 
-        // Build history from active path
-        const history = State.get('messages') || [];
+        // Build history from active path, excluding the parent user message
+        // (it's sent separately as userInput to avoid duplicate messages to the LLM)
+        const history = (State.get('messages') || []).filter(m => m.id !== parentUserMsg.id);
 
         const activeChar = State.get('activeCharacter');
         const refPaths = ReferenceImages.getLocalPaths();
@@ -324,8 +336,9 @@
         // Collect reference image paths (from attach button)
         const refPaths = ReferenceImages.getLocalPaths();
 
-        // Send active path as history
-        const history = State.get('messages') || [];
+        // Send active path as history, excluding the just-added user message
+        // (it's sent separately as userInput to avoid duplicate messages to the LLM)
+        const history = (State.get('messages') || []).filter(m => m.id !== userMsg.id);
 
         // Start generation
         const gen = API.generate(

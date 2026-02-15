@@ -41,11 +41,14 @@ router.post('/', async (req, res) => {
         'X-Accel-Buffering': 'no',
     });
 
-    // Handle client disconnect
+    // Handle client disconnect — only abort if pipeline is still running
     let aborted = false;
+    let completed = false;
     req.on('close', () => {
-        aborted = true;
-        abortGeneration();
+        if (!completed) {
+            aborted = true;
+            abortGeneration();
+        }
     });
 
     try {
@@ -57,10 +60,12 @@ router.post('/', async (req, res) => {
             res,
         });
 
+        completed = true;
         if (!aborted) {
             res.end();
         }
     } catch (err) {
+        completed = true;
         if (!aborted) {
             sendSSE(res, 'error', { error: err.message });
             res.end();

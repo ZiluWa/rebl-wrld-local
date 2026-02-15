@@ -50,13 +50,14 @@ const SettingsPanel = (() => {
             ]);
             document.getElementById('select-llm-model').value = settings.llm?.model || 'deepseek-chat';
             document.getElementById('input-temperature').value = settings.llm?.temperature ?? 0.7;
-            videoModelSelect.value = settings.video?.model || 'wan2.6-t2v';
+            videoModelSelect.value = settings.video?.model || 'auto';
             document.getElementById('select-wan-region').value = settings.video?.region || 'beijing';
             document.getElementById('select-video-size').value = settings.video?.defaultSize || '1280*720';
             document.getElementById('input-video-duration').value = settings.video?.defaultDuration || 5;
 
             // Display saved API keys
             document.getElementById('input-deepseek-key').value = secrets.deepseekApiKey || '';
+            document.getElementById('input-atlascloud-key').value = secrets.atlascloudApiKey || '';
             document.getElementById('input-dashscope-key').value = secrets.dashscopeApiKey || '';
         } catch (err) {
             console.error('Failed to load settings:', err);
@@ -68,7 +69,6 @@ const SettingsPanel = (() => {
     }
 
     function showTestResult(inputId, ok, message) {
-        // Remove any existing result for this input
         const existing = document.getElementById(`test-${inputId}`);
         if (existing) existing.remove();
 
@@ -98,14 +98,14 @@ const SettingsPanel = (() => {
         clearTestResults();
 
         try {
-            // Collect secrets
             const secrets = {};
             const deepseekKey = document.getElementById('input-deepseek-key').value.trim();
+            const atlascloudKey = document.getElementById('input-atlascloud-key').value.trim();
             const dashscopeKey = document.getElementById('input-dashscope-key').value.trim();
             if (deepseekKey) secrets.deepseekApiKey = deepseekKey;
+            if (atlascloudKey) secrets.atlascloudApiKey = atlascloudKey;
             if (dashscopeKey) secrets.dashscopeApiKey = dashscopeKey;
 
-            // Save settings first (region matters for DashScope test)
             btnSave.textContent = 'Saving settings...';
             await API.putSettings({
                 llm: {
@@ -120,12 +120,10 @@ const SettingsPanel = (() => {
                 },
             });
 
-            // Save secrets
             if (Object.keys(secrets).length > 0) {
                 await API.putSecrets(secrets);
             }
 
-            // Test keys
             if (Object.keys(secrets).length > 0) {
                 btnSave.textContent = 'Testing API keys...';
                 const results = await API.testKeys(secrets);
@@ -134,6 +132,10 @@ const SettingsPanel = (() => {
                 if (results.deepseekApiKey) {
                     showTestResult('input-deepseek-key', results.deepseekApiKey.ok, results.deepseekApiKey.error);
                     if (!results.deepseekApiKey.ok) allOk = false;
+                }
+                if (results.atlascloudApiKey) {
+                    showTestResult('input-atlascloud-key', results.atlascloudApiKey.ok, results.atlascloudApiKey.error);
+                    if (!results.atlascloudApiKey.ok) allOk = false;
                 }
                 if (results.dashscopeApiKey) {
                     showTestResult('input-dashscope-key', results.dashscopeApiKey.ok, results.dashscopeApiKey.error);

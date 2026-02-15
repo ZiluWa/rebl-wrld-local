@@ -87,6 +87,10 @@
                         <input type="password" id="input-deepseek-key" placeholder="sk-..." />
                     </label>
                     <label>
+                        Atlas Cloud API Key (for Kling video)
+                        <input type="password" id="input-atlascloud-key" placeholder="sk-..." />
+                    </label>
+                    <label>
                         DashScope API Key (for Wan video)
                         <input type="password" id="input-dashscope-key" placeholder="sk-..." />
                     </label>
@@ -110,9 +114,16 @@
                     <label>
                         Video Model
                         <select id="select-video-model">
+                            <option value="auto">Auto (Wan t2v first, then Kling i2v)</option>
+                            <option value="kling-v3-pro-i2v">Kling v3 Pro — Image-to-Video</option>
+                            <option value="kling-v3-pro-t2v">Kling v3 Pro — Text-to-Video</option>
+                            <option value="kling-v3-std-i2v">Kling v3 Std — Image-to-Video</option>
+                            <option value="kling-v3-std-t2v">Kling v3 Std — Text-to-Video</option>
                             <option value="wan2.6-t2v">Wan 2.6 — Text-to-Video</option>
-                            <option value="wan2.6-r2v">Wan 2.6 — Ref-to-Video (uses character image)</option>
-                            <option value="wan2.6-r2v-flash">Wan 2.6 — Ref-to-Video Flash (faster, with audio)</option>
+                            <option value="wan2.6-r2v">Wan 2.6 — Ref-to-Video (character image)</option>
+                            <option value="wan2.6-r2v-flash">Wan 2.6 — Ref-to-Video Flash (faster, audio)</option>
+                            <option value="wan2.6-i2v">Wan 2.6 — Image-to-Video</option>
+                            <option value="wan2.6-i2v-flash">Wan 2.6 — Image-to-Video Flash (faster, audio)</option>
                         </select>
                     </label>
                     <label>
@@ -124,7 +135,7 @@
                         </select>
                     </label>
                     <label>
-                        Resolution
+                        Resolution (Wan only)
                         <select id="select-video-size">
                             <option value="1280*720">1280x720 (16:9 720p)</option>
                             <option value="1920*1080">1920x1080 (16:9 1080p)</option>

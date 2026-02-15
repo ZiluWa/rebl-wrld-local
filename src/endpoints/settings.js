@@ -4,6 +4,7 @@ const writeFileAtomic = require('write-file-atomic');
 const { SETTINGS_PATH, SECRETS_PATH, DEFAULT_SETTINGS } = require('../constants');
 const DeepSeekAdapter = require('../adapters/llm/deepseek-adapter');
 const WanAdapter = require('../adapters/video/wan-adapter');
+const KlingAdapter = require('../adapters/video/kling-adapter');
 
 const router = express.Router();
 
@@ -80,6 +81,12 @@ router.post('/test-keys', async (req, res, next) => {
         if (secrets.dashscopeApiKey) {
             const adapter = new WanAdapter();
             results.dashscopeApiKey = await adapter.testConnection(secrets, settings.video || {});
+        }
+
+        // Test Atlas Cloud key (for Kling models)
+        if (secrets.atlascloudApiKey) {
+            const adapter = new KlingAdapter();
+            results.atlascloudApiKey = await adapter.testConnection(secrets);
         }
 
         res.json(results);

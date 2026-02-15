@@ -4,6 +4,19 @@ const { pipeline } = require('stream/promises');
 const VideoAdapter = require('./video-adapter');
 const { WAN_REGION_URLS, WAN_MODELS } = require('../../constants');
 
+/**
+ * Convert a size string like "1280*720" to a resolution tier like "720P".
+ * i2v models use resolution tiers; the aspect ratio comes from the input image.
+ */
+function sizeToResolution(sizeStr) {
+    if (!sizeStr) return '720P';
+    const parts = sizeStr.split('*').map(Number);
+    const maxDim = Math.max(...parts);
+    if (maxDim >= 1080) return '1080P';
+    if (maxDim >= 720) return '720P';
+    return '480P';
+}
+
 const SUBMIT_TIMEOUT = 30000;  // 30s for job submission
 const POLL_TIMEOUT = 15000;    // 15s for status checks
 const DOWNLOAD_TIMEOUT = 300000; // 5min for video download
@@ -60,6 +73,7 @@ class WanAdapter extends VideoAdapter {
         const model = config.model || 'wan2.6-t2v';
         const modelInfo = WAN_MODELS[model] || { type: 't2v', maxDuration: 15 };
         const isR2V = modelInfo.type === 'r2v';
+        const isI2V = modelInfo.type === 'i2v';
 
         const requestedDuration = duration || config.defaultDuration || 5;
         const cappedDuration = Math.max(3, Math.min(requestedDuration, modelInfo.maxDuration));
@@ -68,18 +82,27 @@ class WanAdapter extends VideoAdapter {
             model,
             input: { prompt },
             parameters: {
-                size: size || config.defaultSize || '1280*720',
                 duration: cappedDuration,
             },
         };
 
-        // t2v supports prompt_extend; r2v uses shot_type + reference images
-        if (isR2V) {
+        if (isI2V) {
+            // i2v uses img_url + resolution (e.g. "720P") instead of size
+            if (referenceUrls && referenceUrls.length > 0) {
+                body.input.img_url = referenceUrls[0];
+            }
+            body.parameters.resolution = sizeToResolution(size || config.defaultSize || '1280*720');
+            body.parameters.prompt_extend = config.promptExtend !== false;
+        } else if (isR2V) {
+            // r2v uses reference_urls + shot_type + size
+            body.parameters.size = size || config.defaultSize || '1280*720';
             if (referenceUrls && referenceUrls.length > 0) {
                 body.input.reference_urls = referenceUrls;
             }
             body.parameters.shot_type = 'single';
         } else {
+            // t2v uses size + prompt_extend
+            body.parameters.size = size || config.defaultSize || '1280*720';
             body.parameters.prompt_extend = config.promptExtend !== false;
         }
 
