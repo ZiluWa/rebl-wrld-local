@@ -126,6 +126,9 @@
                             ChatHistory.updateGenerating(genId, { streamText: storyText });
                         }
                         ChatHistory.updateGenerating(genId, { videoPromptText: videoPrompt });
+                        ChatHistory.updateGenerating(genId, {
+                            statusText: 'Generating video... (typically takes up to 3 min)',
+                        });
                         startProgressTimer();
                     }
                     if (data.phase === 'video' && data.status === 'downloading') {
@@ -358,6 +361,9 @@
                             ChatHistory.updateGenerating(genId, { streamText: storyText });
                         }
                         ChatHistory.updateGenerating(genId, { videoPromptText: videoPrompt });
+                        ChatHistory.updateGenerating(genId, {
+                            statusText: 'Generating video... (typically takes up to 3 min)',
+                        });
                         startProgressTimer();
                     }
                     if (data.phase === 'video' && data.status === 'downloading') {

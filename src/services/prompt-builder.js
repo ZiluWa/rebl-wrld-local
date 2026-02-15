@@ -15,7 +15,7 @@ STORYTELLING (for the "story" field):
 
 VIDEO PROMPT (for the "videoPrompt" field):
 - The video prompt must describe ACTION and CHANGE, not a static image. Something must HAPPEN — a person moves, an object falls, a door opens, an expression shifts, a crowd reacts. Describe the progression from the start of the clip to the end.
-- Include SOUND and SPEECH when relevant. Describe what is heard: dialogue ("she shouts 'run!'"), ambient sounds (rain hammering on metal, footsteps echoing), music (tense strings building), sound effects (a gunshot, glass shattering, a phone ringing). Sound brings the scene alive.
+- Characters in the video CAN SPEAK. Write their actual dialogue in quotes — the video model will generate their voice saying those words. Example: The man turns and says "I told you not to come here." Also include ambient sounds and sound effects when relevant (rain, footsteps, music, explosions, etc.).
 - Do NOT describe character appearance or environment/lighting — the video model already has the last frame as visual reference. Focus entirely on what CHANGES: movement, action, dialogue, sound.
 - Maximum 800 characters. Be dense, specific, and dynamic.`;
 
