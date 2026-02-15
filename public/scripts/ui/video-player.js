@@ -9,7 +9,11 @@ const VideoPlayer = (() => {
         player.src = src;
         player.style.display = 'block';
         placeholder.style.display = 'none';
-        player.play().catch(() => {});
+        // Use play() but don't swallow errors silently — if autoplay is blocked,
+        // the controls are still visible so the user can click play manually
+        player.play().catch((err) => {
+            console.log('[VideoPlayer] Autoplay blocked (user can click play):', err.message);
+        });
     }
 
     function clear() {

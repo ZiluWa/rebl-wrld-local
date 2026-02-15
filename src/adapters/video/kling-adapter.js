@@ -55,7 +55,8 @@ class KlingAdapter extends VideoAdapter {
         const isI2V = modelInfo.type === 'i2v';
 
         const requestedDuration = duration || config.defaultDuration || 5;
-        const cappedDuration = Math.max(5, Math.min(requestedDuration, modelInfo.maxDuration));
+        // Atlas Cloud Kling only accepts duration of exactly 5 or 10
+        const cappedDuration = requestedDuration >= 8 ? 10 : 5;
 
         const body = {
             model: modelInfo.apiModel,
@@ -69,7 +70,7 @@ class KlingAdapter extends VideoAdapter {
             body.image = referenceUrls[0];
         }
 
-        console.log(`[Kling/AtlasCloud] Submitting job: model=${modelInfo.apiModel}, duration=${cappedDuration}, hasImage=${!!body.image}`);
+        console.log(`[Kling/AtlasCloud] Submitting job: model=${modelInfo.apiModel}, duration=${cappedDuration}, sound=true, hasImage=${!!body.image}`);
 
         let res;
         try {
