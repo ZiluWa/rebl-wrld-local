@@ -37,15 +37,15 @@
             <main id="app-main">
                 <div id="video-player-area">
                     <div id="video-player-placeholder" class="empty-state">
-                        <p>Your story will play here</p>
+                        <p>Type anything below to start generating video</p>
                         <div id="char-import-section">
                             <div id="active-character" style="display:none">
                                 <img id="active-char-avatar" class="char-avatar" />
                                 <span id="active-char-name" class="char-name"></span>
                                 <button id="btn-clear-char" class="btn btn-small btn-secondary" title="Remove character">x</button>
                             </div>
-                            <button id="btn-import-char" class="btn btn-secondary">Import SillyTavern Card</button>
-                            <p class="import-hint">Drop in a character card PNG from SillyTavern to start a story with that character</p>
+                            <p class="import-hint">Or import a character card to start a story with that character</p>
+                            <button id="btn-import-char" class="btn btn-secondary btn-small">Import SillyTavern Card</button>
                             <input type="file" id="file-import-char" accept=".png" style="display:none" />
                         </div>
                     </div>
@@ -137,6 +137,7 @@
                     <label>
                         Duration (seconds)
                         <input type="number" id="input-video-duration" min="3" max="15" value="5" />
+                        <span id="duration-hint" class="settings-hint" style="display:none"></span>
                     </label>
                 </section>
                 <button id="btn-save-settings" class="btn btn-primary">Save</button>
@@ -160,6 +161,7 @@
 
     <script src="/scripts/state.js"></script>
     <script src="/scripts/api.js"></script>
+    <script src="/scripts/branch-utils.js"></script>
     <script src="/scripts/ui/video-player.js"></script>
     <script src="/scripts/ui/chat-history.js"></script>
     <script src="/scripts/ui/input-bar.js"></script>

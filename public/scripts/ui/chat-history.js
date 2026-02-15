@@ -5,6 +5,32 @@ const ChatHistory = (() => {
     const container = document.getElementById('chat-history');
 
     /**
+     * Get branch info for a message: its index among siblings and total count.
+     */
+    function getBranchInfo(msg) {
+        const allMessages = State.get('allMessages') || [];
+        const siblings = BranchUtils.getSiblings(allMessages, msg.id);
+        if (siblings.length <= 1) return null;
+        const index = siblings.findIndex(s => s.id === msg.id);
+        return { index, total: siblings.length, siblings };
+    }
+
+    /**
+     * Create branch navigation HTML (< 1/3 > arrows).
+     */
+    function createBranchNav(msg) {
+        const info = getBranchInfo(msg);
+        if (!info) return '';
+        return `
+            <span class="branch-nav" data-msg-id="${msg.id}">
+                <button class="branch-arrow branch-prev" ${info.index === 0 ? 'disabled' : ''} data-sibling-id="${info.index > 0 ? info.siblings[info.index - 1].id : ''}">&lt;</button>
+                <span class="branch-index">${info.index + 1}/${info.total}</span>
+                <button class="branch-arrow branch-next" ${info.index === info.total - 1 ? 'disabled' : ''} data-sibling-id="${info.index < info.total - 1 ? info.siblings[info.index + 1].id : ''}">&gt;</button>
+            </span>
+        `;
+    }
+
+    /**
      * Render the full history from state.
      */
     function render() {
@@ -32,12 +58,20 @@ const ChatHistory = (() => {
         const entry = document.createElement('div');
         entry.className = 'chat-entry';
         entry.dataset.timestamp = msg.timestamp || '';
+        if (msg.id) entry.dataset.msgId = msg.id;
 
         if (msg.type === 'user') {
+            const branchNav = createBranchNav(msg);
             entry.innerHTML = `
                 <div class="chat-user-msg">
-                    <div class="label">You</div>
+                    <div class="chat-msg-header">
+                        <div class="label">You</div>
+                        ${branchNav}
+                    </div>
                     <div>${escapeHtml(msg.text)}</div>
+                    <div class="chat-msg-actions">
+                        <button class="btn btn-small btn-secondary btn-fork" data-msg-id="${msg.id || ''}">Fork</button>
+                    </div>
                 </div>
             `;
         } else if (msg.type === 'generating') {
@@ -80,6 +114,7 @@ const ChatHistory = (() => {
             }
         } else if (msg.type === 'assistant') {
             const hasVideo = msg.videoPath;
+            const branchNav = createBranchNav(msg);
             entry.innerHTML = `
                 <div class="chat-video-row">
                     ${hasVideo ? `
@@ -89,10 +124,12 @@ const ChatHistory = (() => {
                     ` : ''}
                     <div class="chat-video-info">
                         <span>${hasVideo ? 'Video generated' : 'Prompt generated (no video)'}</span>
+                        ${branchNav}
                     </div>
                     <div class="chat-video-actions">
                         ${hasVideo ? `<button class="btn btn-small btn-secondary btn-play" data-src="${escapeHtml(msg.videoPath)}">Play</button>` : ''}
                         <button class="btn btn-small btn-secondary btn-view-prompt" data-prompt="${escapeAttr(msg.videoPrompt || '')}">View Prompt</button>
+                        <button class="btn btn-small btn-secondary btn-regenerate" data-msg-id="${msg.id || ''}">Regen</button>
                     </div>
                 </div>
             `;
@@ -112,6 +149,38 @@ const ChatHistory = (() => {
         const promptBtn = entry.querySelector('.btn-view-prompt');
         if (promptBtn) {
             promptBtn.addEventListener('click', () => showPromptModal(promptBtn.dataset.prompt));
+        }
+
+        // Branch navigation arrows
+        entry.querySelectorAll('.branch-arrow').forEach(arrow => {
+            arrow.addEventListener('click', () => {
+                const siblingId = arrow.dataset.siblingId;
+                if (siblingId && window.AppBranching) {
+                    window.AppBranching.switchToBranch(siblingId);
+                }
+            });
+        });
+
+        // Fork button
+        const forkBtn = entry.querySelector('.btn-fork');
+        if (forkBtn) {
+            forkBtn.addEventListener('click', () => {
+                const msgId = forkBtn.dataset.msgId;
+                if (msgId && window.AppBranching) {
+                    window.AppBranching.forkFromMessage(msgId);
+                }
+            });
+        }
+
+        // Regen button
+        const regenBtn = entry.querySelector('.btn-regenerate');
+        if (regenBtn) {
+            regenBtn.addEventListener('click', () => {
+                const msgId = regenBtn.dataset.msgId;
+                if (msgId && window.AppBranching) {
+                    window.AppBranching.regenerateResponse(msgId);
+                }
+            });
         }
 
         return entry;

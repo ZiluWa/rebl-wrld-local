@@ -62,7 +62,7 @@ class WanAdapter extends VideoAdapter {
         const isR2V = modelInfo.type === 'r2v';
 
         const requestedDuration = duration || config.defaultDuration || 5;
-        const cappedDuration = Math.min(requestedDuration, modelInfo.maxDuration);
+        const cappedDuration = Math.max(3, Math.min(requestedDuration, modelInfo.maxDuration));
 
         const body = {
             model,

@@ -37,6 +37,8 @@ const SessionPicker = (() => {
                 if (session.id === State.get('sessionId')) {
                     State.set('sessionId', null);
                     State.set('messages', []);
+                    State.set('allMessages', []);
+                    State.set('activeLeafId', null);
                     State.set('currentVideo', null);
                 }
                 item.remove();
@@ -47,10 +49,27 @@ const SessionPicker = (() => {
     }
 
     async function switchSession(id) {
-        const session = await API.loadSession(id);
-        State.set('sessionId', id);
-        State.set('messages', session.messages || []);
-        const lastVideo = [...(session.messages || [])].reverse().find(m => m.videoPath);
+        // Use shared loadSession from app.js if available, otherwise do it inline
+        if (window.loadSession) {
+            await window.loadSession(id);
+        } else {
+            const session = await API.loadSession(id);
+            State.set('sessionId', id);
+            const rawMessages = session.messages || [];
+            BranchUtils.migrateLegacy(rawMessages);
+            State.set('allMessages', rawMessages);
+            let leafId = session.activeLeafId || null;
+            if (!leafId && rawMessages.length > 0) {
+                leafId = rawMessages[rawMessages.length - 1].id;
+            }
+            State.set('activeLeafId', leafId);
+            const path = BranchUtils.getActivePath(rawMessages, leafId);
+            State.set('messages', path);
+        }
+
+        // Find last video on active path
+        const path = State.get('messages') || [];
+        const lastVideo = [...path].reverse().find(m => m.videoPath);
         State.set('currentVideo', lastVideo?.videoPath || null);
         highlightActive(id);
     }

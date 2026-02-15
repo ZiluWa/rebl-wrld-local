@@ -24,6 +24,23 @@ const SettingsPanel = (() => {
     }
 
     const videoModelSelect = document.getElementById('select-video-model');
+    const durationInput = document.getElementById('input-video-duration');
+    const durationHint = document.getElementById('duration-hint');
+
+    durationInput.addEventListener('input', () => {
+        const val = parseInt(durationInput.value);
+        if (val < 3) {
+            durationHint.textContent = 'Minimum duration is 3 seconds';
+            durationHint.style.display = '';
+            durationHint.style.color = 'var(--warning)';
+        } else if (val > 15) {
+            durationHint.textContent = 'Maximum duration is 15 seconds';
+            durationHint.style.display = '';
+            durationHint.style.color = 'var(--warning)';
+        } else {
+            durationHint.style.display = 'none';
+        }
+    });
 
     async function loadCurrent() {
         try {
@@ -99,7 +116,7 @@ const SettingsPanel = (() => {
                     model: videoModelSelect.value,
                     region: document.getElementById('select-wan-region').value,
                     defaultSize: document.getElementById('select-video-size').value,
-                    defaultDuration: parseInt(document.getElementById('input-video-duration').value),
+                    defaultDuration: Math.max(3, Math.min(15, parseInt(document.getElementById('input-video-duration').value) || 5)),
                 },
             });
 

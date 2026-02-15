@@ -98,7 +98,8 @@ router.patch('/:id', async (req, res, next) => {
         const lines = content.split('\n');
         if (lines[0]) {
             const metadata = JSON.parse(lines[0]);
-            if (req.body.title) metadata.title = req.body.title;
+            if (req.body.title !== undefined) metadata.title = req.body.title;
+            if (req.body.activeLeafId !== undefined) metadata.activeLeafId = req.body.activeLeafId;
             metadata.updatedAt = Date.now();
             lines[0] = JSON.stringify(metadata);
             await writeFileAtomic(filePath, lines.join('\n'));

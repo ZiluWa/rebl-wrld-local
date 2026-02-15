@@ -4,6 +4,8 @@
 (async () => {
     // --- State initialization ---
     State.set('messages', []);
+    State.set('allMessages', []);
+    State.set('activeLeafId', null);
     State.set('sessionId', null);
     State.set('generating', false);
     State.set('currentVideo', null);
@@ -15,6 +17,187 @@
     document.getElementById('prompt-modal').querySelector('.modal-backdrop').addEventListener('click', () => {
         document.getElementById('prompt-modal').style.display = 'none';
     });
+
+    // --- Branch helpers ---
+
+    /** Derive the active path from allMessages + activeLeafId and set messages state */
+    function updateActivePath() {
+        const allMessages = State.get('allMessages') || [];
+        const leafId = State.get('activeLeafId');
+        const path = BranchUtils.getActivePath(allMessages, leafId);
+        State.set('messages', path);
+    }
+
+    /** Fork from a given message — truncates view, next send branches from here */
+    function forkFromMessage(messageId) {
+        State.set('activeLeafId', messageId);
+        updateActivePath();
+        persistActiveLeafId();
+        // Focus input
+        const input = document.getElementById('user-input');
+        if (input) input.focus();
+    }
+
+    /** Regenerate an assistant response — creates a sibling alternative */
+    async function regenerateResponse(assistantMsgId) {
+        if (State.get('generating')) return;
+
+        const allMessages = State.get('allMessages') || [];
+        const index = BranchUtils.buildIndex(allMessages);
+        const assistantMsg = index.get(assistantMsgId);
+        if (!assistantMsg) return;
+
+        // Find parent user message
+        const parentUserMsg = index.get(assistantMsg.parentId);
+        if (!parentUserMsg) return;
+
+        const sessionId = State.get('sessionId');
+        if (!sessionId) return;
+
+        // Set active leaf to the parent user message (truncate to before assistant)
+        State.set('activeLeafId', parentUserMsg.id);
+        updateActivePath();
+
+        // Start generation with the parent user's text
+        State.set('generating', true);
+        InputBar.setEnabled(false);
+
+        const genId = 'current';
+        ChatHistory.appendEntry({ type: 'generating', id: genId });
+
+        let streamedText = '';
+        let videoPrompt = '';
+        let videoTimer = null;
+        let videoStartTime = null;
+
+        function startVideoTimer() {
+            videoStartTime = Date.now();
+            videoTimer = setInterval(() => {
+                const elapsed = Math.round((Date.now() - videoStartTime) / 1000);
+                const min = Math.floor(elapsed / 60);
+                const sec = elapsed % 60;
+                const timeStr = min > 0 ? `${min}m ${sec}s` : `${sec}s`;
+                const current = State.get('_videoStatus') || 'PENDING';
+                ChatHistory.updateGenerating(genId, {
+                    statusText: `Video ${current}... ${timeStr} elapsed (typically 1-3 min)`,
+                });
+            }, 1000);
+        }
+
+        function stopVideoTimer() {
+            if (videoTimer) { clearInterval(videoTimer); videoTimer = null; }
+        }
+
+        // Build history from active path
+        const history = State.get('messages') || [];
+
+        const activeChar = State.get('activeCharacter');
+        const refPaths = ReferenceImages.getLocalPaths();
+
+        API.generate(
+            { userInput: parentUserMsg.text, sessionId, history, characterId: activeChar?.id, referenceImagePaths: refPaths },
+            {
+                onToken(token) {
+                    streamedText += token;
+                    ChatHistory.updateGenerating(genId, { streamText: streamedText });
+                },
+                onPhase(data) {
+                    if (data.phase === 'llm' && data.status === 'done') {
+                        videoPrompt = data.videoPrompt || streamedText;
+                        State.set('_videoStatus', 'SUBMITTING');
+                        startVideoTimer();
+                        ChatHistory.updateGenerating(genId, {
+                            statusText: 'Submitting to video model... (typically takes 1-3 min total)',
+                            progress: 10,
+                        });
+                    }
+                    if (data.phase === 'video' && data.status === 'uploading_reference') {
+                        ChatHistory.updateGenerating(genId, {
+                            statusText: 'Uploading character reference image...',
+                            progress: 8,
+                        });
+                    }
+                    if (data.phase === 'video' && data.status === 'submitted') {
+                        State.set('_videoStatus', 'PENDING');
+                    }
+                    if (data.phase === 'video' && data.status === 'downloading') {
+                        stopVideoTimer();
+                        ChatHistory.updateGenerating(genId, {
+                            statusText: 'Downloading video...',
+                            progress: 90,
+                        });
+                    }
+                },
+                onVideoProgress(data) {
+                    State.set('_videoStatus', data.status);
+                },
+                async onDone(data) {
+                    stopVideoTimer();
+                    const newAssistantMsg = {
+                        type: 'assistant',
+                        id: BranchUtils.newId(),
+                        parentId: parentUserMsg.id,
+                        videoPrompt: data.videoPrompt || videoPrompt,
+                        videoId: data.videoId,
+                        videoPath: data.videoPath,
+                        timestamp: Date.now(),
+                    };
+
+                    ChatHistory.replaceGenerating(genId, newAssistantMsg);
+
+                    await API.appendMessage(sessionId, newAssistantMsg);
+
+                    const msgs = State.get('allMessages') || [];
+                    msgs.push(newAssistantMsg);
+                    State.set('allMessages', msgs);
+                    State.set('activeLeafId', newAssistantMsg.id);
+                    updateActivePath();
+                    persistActiveLeafId();
+
+                    if (data.videoPath) {
+                        State.set('currentVideo', data.videoPath);
+                    }
+
+                    State.set('generating', false);
+                    InputBar.setEnabled(true);
+                    refreshCosts();
+                },
+                onError(error) {
+                    stopVideoTimer();
+                    console.error('Regeneration error:', error);
+                    ChatHistory.showError(genId, error, parentUserMsg.text);
+                    State.set('generating', false);
+                    InputBar.setEnabled(true);
+                },
+            }
+        );
+    }
+
+    /** Switch to a different branch — navigate to the deepest leaf of the given message's subtree */
+    function switchToBranch(messageId) {
+        const allMessages = State.get('allMessages') || [];
+        const leafId = BranchUtils.findLatestLeaf(allMessages, messageId);
+        State.set('activeLeafId', leafId);
+        updateActivePath();
+        persistActiveLeafId();
+
+        // Update currentVideo to last video on new active path
+        const path = State.get('messages') || [];
+        const lastVideo = [...path].reverse().find(m => m.videoPath);
+        State.set('currentVideo', lastVideo?.videoPath || null);
+    }
+
+    /** Persist activeLeafId to server */
+    function persistActiveLeafId() {
+        const sessionId = State.get('sessionId');
+        const activeLeafId = State.get('activeLeafId');
+        if (sessionId) {
+            API.updateSession(sessionId, { activeLeafId });
+        }
+    }
+
+    // Expose branching functions globally
+    window.AppBranching = { forkFromMessage, regenerateResponse, switchToBranch };
 
     // --- Session management ---
     async function ensureSession() {
@@ -38,14 +221,32 @@
     async function loadSession(id) {
         const session = await API.loadSession(id);
         State.set('sessionId', id);
-        State.set('messages', session.messages || []);
+
+        // Migrate legacy messages and set up branch state
+        const rawMessages = session.messages || [];
+        BranchUtils.migrateLegacy(rawMessages);
+
+        State.set('allMessages', rawMessages);
+
+        // Determine activeLeafId: use persisted value or fallback to last message
+        let leafId = session.activeLeafId || null;
+        if (!leafId && rawMessages.length > 0) {
+            leafId = rawMessages[rawMessages.length - 1].id;
+        }
+        State.set('activeLeafId', leafId);
+        updateActivePath();
     }
+
+    // Expose loadSession for session-picker
+    window.loadSession = loadSession;
 
     // New session button
     document.getElementById('btn-new-session').addEventListener('click', async () => {
         const session = await API.createSession('New Session');
         State.set('sessionId', session.id);
         State.set('messages', []);
+        State.set('allMessages', []);
+        State.set('activeLeafId', null);
         State.set('currentVideo', null);
         ReferenceImages.clear();
         SessionPicker.loadSessions();
@@ -67,16 +268,28 @@
         const displayText = (text === '[Begin the story]' && activeChar)
             ? `Started a story with ${activeChar.name}`
             : text;
-        const userMsg = { type: 'user', text: displayText, timestamp: Date.now() };
-        const messages = State.get('messages') || [];
-        messages.push(userMsg);
-        State.set('messages', [...messages]);
+
+        const userMsg = {
+            type: 'user',
+            id: BranchUtils.newId(),
+            parentId: State.get('activeLeafId'),
+            text: displayText,
+            timestamp: Date.now(),
+        };
+
+        // Push to allMessages and update active leaf
+        const allMessages = State.get('allMessages') || [];
+        allMessages.push(userMsg);
+        State.set('allMessages', allMessages);
+        State.set('activeLeafId', userMsg.id);
+        updateActivePath();
 
         // Save user message to session
         await API.appendMessage(sessionId, userMsg);
 
         // Auto-title session from first message
-        if (messages.length === 1) {
+        const activePath = State.get('messages') || [];
+        if (activePath.length === 1) {
             const title = displayText.slice(0, 60) + (displayText.length > 60 ? '...' : '');
             API.updateSession(sessionId, { title }).then(() => SessionPicker.loadSessions());
         }
@@ -111,9 +324,12 @@
         // Collect reference image paths (from attach button)
         const refPaths = ReferenceImages.getLocalPaths();
 
+        // Send active path as history
+        const history = State.get('messages') || [];
+
         // Start generation
         const gen = API.generate(
-            { userInput: text, sessionId, history: messages, characterId: activeChar?.id, referenceImagePaths: refPaths },
+            { userInput: text, sessionId, history, characterId: activeChar?.id, referenceImagePaths: refPaths },
             {
                 onToken(token) {
                     streamedText += token;
@@ -155,6 +371,8 @@
                     stopVideoTimer();
                     const assistantMsg = {
                         type: 'assistant',
+                        id: BranchUtils.newId(),
+                        parentId: userMsg.id,
                         videoPrompt: data.videoPrompt || videoPrompt,
                         videoId: data.videoId,
                         videoPath: data.videoPath,
@@ -167,10 +385,13 @@
                     // Save to session
                     await API.appendMessage(sessionId, assistantMsg);
 
-                    // Update messages state
-                    const msgs = State.get('messages') || [];
+                    // Update allMessages and activeLeafId
+                    const msgs = State.get('allMessages') || [];
                     msgs.push(assistantMsg);
-                    State.set('messages', msgs);
+                    State.set('allMessages', msgs);
+                    State.set('activeLeafId', assistantMsg.id);
+                    updateActivePath();
+                    persistActiveLeafId();
 
                     // Auto-play video if available
                     if (data.videoPath) {
