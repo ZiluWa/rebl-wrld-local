@@ -3,6 +3,7 @@ const fs = require('fs');
 const writeFileAtomic = require('write-file-atomic');
 const { SETTINGS_PATH, SECRETS_PATH, DEFAULT_SETTINGS } = require('../constants');
 const DeepSeekAdapter = require('../adapters/llm/deepseek-adapter');
+const OpenRouterAdapter = require('../adapters/llm/openrouter-adapter');
 const WanAdapter = require('../adapters/video/wan-adapter');
 const KlingAdapter = require('../adapters/video/kling-adapter');
 
@@ -81,6 +82,12 @@ router.post('/test-keys', async (req, res, next) => {
         if (secrets.dashscopeApiKey) {
             const adapter = new WanAdapter();
             results.dashscopeApiKey = await adapter.testConnection(secrets, settings.video || {});
+        }
+
+        // Test OpenRouter key
+        if (secrets.openrouterApiKey) {
+            const adapter = new OpenRouterAdapter();
+            results.openrouterApiKey = await adapter.testConnection(secrets);
         }
 
         // Test Atlas Cloud key (for Kling models)

@@ -24,7 +24,7 @@ VIDEO PROMPT (for the "videoPrompt" field):
 - Describe a complete scene: what the character is doing, why, and what happens. Not just reactions — include the context. If a character is polishing boots, say "a girl kneels polishing a pair of tall leather boots." If they're hiding, say what they're hiding from.
 - Characters CAN SPEAK. Write their actual dialogue in quotes — the video model will generate their voice. Example: A man in a dark coat turns and says "I told you not to come here." Include ambient sounds too (rain, footsteps, music, etc.).
 - Something must CHANGE during the clip — an expression shifts, a sound interrupts, someone enters, a decision is made. Describe the progression from start to end.
-- Maximum 800 characters. Be dense, specific, and dynamic.`;
+- Maximum 300 characters. This is a 5-second video clip — keep it short and focused on ONE key moment.`;
 
 /**
  * Build the messages array for DeepSeek from session history + new user input.

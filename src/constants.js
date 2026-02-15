@@ -11,9 +11,8 @@ const DEFAULTS_DIR = path.join(ROOT_DIR, 'defaults');
 
 const DEFAULT_SETTINGS = {
     llm: {
-        backend: 'deepseek',
-        model: 'deepseek-chat',
-        baseUrl: 'https://api.deepseek.com',
+        backend: 'openrouter',
+        model: 'google/gemini-3-pro-preview',
         maxTokens: 1024,
         temperature: 0.7,
     },

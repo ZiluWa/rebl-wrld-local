@@ -42,13 +42,21 @@ const SettingsPanel = (() => {
         }
     });
 
+    // Derive LLM backend from model selection
+    function getLLMBackend(model) {
+        if (model.startsWith('google/') || model.startsWith('anthropic/') || model.startsWith('openai/')) {
+            return 'openrouter';
+        }
+        return 'deepseek';
+    }
+
     async function loadCurrent() {
         try {
             const [settings, secrets] = await Promise.all([
                 API.getSettings(),
                 API.getSecretsMask(),
             ]);
-            document.getElementById('select-llm-model').value = settings.llm?.model || 'deepseek-chat';
+            document.getElementById('select-llm-model').value = settings.llm?.model || 'google/gemini-3-pro-preview';
             document.getElementById('input-temperature').value = settings.llm?.temperature ?? 0.7;
             videoModelSelect.value = settings.video?.model || 'auto';
             document.getElementById('select-wan-region').value = settings.video?.region || 'beijing';
@@ -56,6 +64,7 @@ const SettingsPanel = (() => {
             document.getElementById('input-video-duration').value = settings.video?.defaultDuration || 5;
 
             // Display saved API keys
+            document.getElementById('input-openrouter-key').value = secrets.openrouterApiKey || '';
             document.getElementById('input-deepseek-key').value = secrets.deepseekApiKey || '';
             document.getElementById('input-atlascloud-key').value = secrets.atlascloudApiKey || '';
             document.getElementById('input-dashscope-key').value = secrets.dashscopeApiKey || '';
@@ -99,17 +108,23 @@ const SettingsPanel = (() => {
 
         try {
             const secrets = {};
+            const openrouterKey = document.getElementById('input-openrouter-key').value.trim();
             const deepseekKey = document.getElementById('input-deepseek-key').value.trim();
             const atlascloudKey = document.getElementById('input-atlascloud-key').value.trim();
             const dashscopeKey = document.getElementById('input-dashscope-key').value.trim();
+            if (openrouterKey) secrets.openrouterApiKey = openrouterKey;
             if (deepseekKey) secrets.deepseekApiKey = deepseekKey;
             if (atlascloudKey) secrets.atlascloudApiKey = atlascloudKey;
             if (dashscopeKey) secrets.dashscopeApiKey = dashscopeKey;
 
+            const llmModel = document.getElementById('select-llm-model').value;
+            const llmBackend = getLLMBackend(llmModel);
+
             btnSave.textContent = 'Saving settings...';
             await API.putSettings({
                 llm: {
-                    model: document.getElementById('select-llm-model').value,
+                    backend: llmBackend,
+                    model: llmModel,
                     temperature: parseFloat(document.getElementById('input-temperature').value),
                 },
                 video: {
@@ -129,6 +144,10 @@ const SettingsPanel = (() => {
                 const results = await API.testKeys(secrets);
 
                 let allOk = true;
+                if (results.openrouterApiKey) {
+                    showTestResult('input-openrouter-key', results.openrouterApiKey.ok, results.openrouterApiKey.error);
+                    if (!results.openrouterApiKey.ok) allOk = false;
+                }
                 if (results.deepseekApiKey) {
                     showTestResult('input-deepseek-key', results.deepseekApiKey.ok, results.deepseekApiKey.error);
                     if (!results.deepseekApiKey.ok) allOk = false;

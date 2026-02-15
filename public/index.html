@@ -83,6 +83,10 @@
                 <section class="settings-section">
                     <h3>API Keys</h3>
                     <label>
+                        OpenRouter API Key (for Gemini / LLM)
+                        <input type="password" id="input-openrouter-key" placeholder="sk-or-..." />
+                    </label>
+                    <label>
                         DeepSeek API Key
                         <input type="password" id="input-deepseek-key" placeholder="sk-..." />
                     </label>
@@ -100,8 +104,11 @@
                     <label>
                         Model
                         <select id="select-llm-model">
-                            <option value="deepseek-chat">deepseek-chat</option>
-                            <option value="deepseek-reasoner">deepseek-reasoner</option>
+                            <option value="google/gemini-3-pro-preview">Gemini 3 Pro (OpenRouter)</option>
+                            <option value="google/gemini-2.5-flash-preview">Gemini 2.5 Flash (OpenRouter)</option>
+                            <option value="google/gemini-2.5-pro-preview">Gemini 2.5 Pro (OpenRouter)</option>
+                            <option value="deepseek-chat">DeepSeek Chat</option>
+                            <option value="deepseek-reasoner">DeepSeek Reasoner</option>
                         </select>
                     </label>
                     <label>

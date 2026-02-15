@@ -5,12 +5,13 @@ const { buildPrompt } = require('./prompt-builder');
 const { uploadToPublicUrl } = require('./image-uploader');
 const { extractLastFrame, findLastFrame } = require('./frame-extractor');
 const DeepSeekAdapter = require('../adapters/llm/deepseek-adapter');
+const OpenRouterAdapter = require('../adapters/llm/openrouter-adapter');
 const WanAdapter = require('../adapters/video/wan-adapter');
 const KlingAdapter = require('../adapters/video/kling-adapter');
 const { SETTINGS_PATH, SECRETS_PATH, VIDEOS_DIR, WAN_MODELS, KLING_MODELS } = require('../constants');
 const { recordLLMUsage, recordVideoUsage } = require('./usage-tracker');
 
-const llmAdapters = { deepseek: new DeepSeekAdapter() };
+const llmAdapters = { deepseek: new DeepSeekAdapter(), openrouter: new OpenRouterAdapter() };
 const videoAdapters = { wan: new WanAdapter(), kling: new KlingAdapter() };
 
 // Default models per backend
@@ -223,12 +224,16 @@ async function runPipeline({ userInput, history, character, referenceImagePaths,
 
     const { systemPrompt, messages } = buildPrompt(history, userInput, character, { isR2V, isI2V });
 
+    // Find last frame to pass to multimodal LLMs (e.g. Gemini via OpenRouter)
+    const lastFramePath = resolved.imagePath || await findPreviousFrame(history);
+
     const llmResult = await llm.generate({
         messages,
         systemPrompt,
         config: settings.llm,
         secrets,
         onToken: (token) => sendSSE(res, 'token', { token }),
+        lastFramePath,
     });
 
     // Parse JSON response — LLM outputs {"story": "...", "videoPrompt": "..."}
