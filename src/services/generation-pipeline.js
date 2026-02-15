@@ -86,7 +86,7 @@ async function findPreviousFrame(history) {
  */
 async function resolveVideoModel(configModel, history, characterRefPaths, backend) {
     const isAuto = !configModel || configModel === 'auto';
-    const defaults = DEFAULT_MODELS[backend] || DEFAULT_MODELS.kling;
+    const defaults = DEFAULT_MODELS[backend] || DEFAULT_MODELS.wan;
 
     if (isAuto) {
         // Check for previous video's last frame (default: continue with i2v)

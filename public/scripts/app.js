@@ -84,17 +84,17 @@
 
         function startProgressTimer() {
             videoStartTime = Date.now();
-            const totalMs = 180000; // assume 3 minutes total
+            const totalMs = 240000; // assume 4 minutes total
             progressTimer = setInterval(() => {
                 const elapsed = Date.now() - videoStartTime;
                 const elapsedSec = Math.round(elapsed / 1000);
                 const min = Math.floor(elapsedSec / 60);
                 const sec = elapsedSec % 60;
                 const timeStr = min > 0 ? `${min}m ${sec}s` : `${sec}s`;
-                // Ease to 90% over 3 min — fast at start, slows down
+                // Ease to 90% over 4 min — fast at start, slows down
                 const pct = Math.min(90, 90 * (1 - Math.exp(-3 * elapsed / totalMs)));
                 ChatHistory.updateGenerating(genId, {
-                    statusText: `Generating video... ${timeStr}`,
+                    statusText: `Generating video... ${timeStr} (typically up to 4 min)`,
                     progress: Math.round(pct),
                 });
             }, 1000);
@@ -126,9 +126,6 @@
                             ChatHistory.updateGenerating(genId, { streamText: storyText });
                         }
                         ChatHistory.updateGenerating(genId, { videoPromptText: videoPrompt });
-                        ChatHistory.updateGenerating(genId, {
-                            statusText: 'Generating video... (typically takes up to 3 min)',
-                        });
                         startProgressTimer();
                     }
                     if (data.phase === 'video' && data.status === 'downloading') {
@@ -318,17 +315,17 @@
 
         function startProgressTimer() {
             videoStartTime = Date.now();
-            const totalMs = 180000; // assume 3 minutes total
+            const totalMs = 240000; // assume 4 minutes total
             progressTimer = setInterval(() => {
                 const elapsed = Date.now() - videoStartTime;
                 const elapsedSec = Math.round(elapsed / 1000);
                 const min = Math.floor(elapsedSec / 60);
                 const sec = elapsedSec % 60;
                 const timeStr = min > 0 ? `${min}m ${sec}s` : `${sec}s`;
-                // Ease to 90% over 3 min — fast at start, slows down
+                // Ease to 90% over 4 min — fast at start, slows down
                 const pct = Math.min(90, 90 * (1 - Math.exp(-3 * elapsed / totalMs)));
                 ChatHistory.updateGenerating(genId, {
-                    statusText: `Generating video... ${timeStr}`,
+                    statusText: `Generating video... ${timeStr} (typically up to 4 min)`,
                     progress: Math.round(pct),
                 });
             }, 1000);
@@ -361,9 +358,6 @@
                             ChatHistory.updateGenerating(genId, { streamText: storyText });
                         }
                         ChatHistory.updateGenerating(genId, { videoPromptText: videoPrompt });
-                        ChatHistory.updateGenerating(genId, {
-                            statusText: 'Generating video... (typically takes up to 3 min)',
-                        });
                         startProgressTimer();
                     }
                     if (data.phase === 'video' && data.status === 'downloading') {
