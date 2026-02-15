@@ -114,8 +114,10 @@ const ChatHistory = (() => {
             }
         } else if (msg.type === 'assistant') {
             const hasVideo = msg.videoPath;
+            const hasStory = msg.story && msg.story !== msg.videoPrompt;
             const branchNav = createBranchNav(msg);
             entry.innerHTML = `
+                ${hasStory ? `<div class="chat-story-text">${escapeHtml(msg.story)}</div>` : ''}
                 <div class="chat-video-row">
                     ${hasVideo ? `
                         <div class="chat-video-thumb" data-src="${escapeHtml(msg.videoPath)}">

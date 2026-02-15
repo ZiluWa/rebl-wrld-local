@@ -231,8 +231,29 @@ async function runPipeline({ userInput, history, character, referenceImagePaths,
         onToken: (token) => sendSSE(res, 'token', { token }),
     });
 
-    const videoPrompt = llmResult.text.trim();
-    sendSSE(res, 'phase', { phase: 'llm', status: 'done', videoPrompt });
+    // Parse JSON response — LLM outputs {"story": "...", "videoPrompt": "..."}
+    const rawText = llmResult.text.trim();
+    let story = '';
+    let videoPrompt = '';
+
+    try {
+        // Try to extract JSON even if there's extra text around it
+        const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+            const parsed = JSON.parse(jsonMatch[0]);
+            story = (parsed.story || '').trim();
+            videoPrompt = (parsed.videoPrompt || '').trim();
+        }
+    } catch {
+        // JSON parse failed — fall back to using raw text as video prompt
+        console.warn('[Pipeline] Failed to parse LLM JSON response, using raw text');
+    }
+
+    // Fallback: if parsing failed or fields are empty, use raw text
+    if (!videoPrompt) videoPrompt = rawText;
+    if (!story) story = videoPrompt;
+
+    sendSSE(res, 'phase', { phase: 'llm', status: 'done', videoPrompt, story });
 
     // Record LLM usage
     if (llmResult.usage) {
@@ -242,8 +263,8 @@ async function runPipeline({ userInput, history, character, referenceImagePaths,
     // Phase 2: Video generation (use effectiveBackend — may differ from configured backend)
     const videoAdapter = videoAdapters[effectiveBackend];
     if (!videoAdapter) {
-        sendSSE(res, 'done', { videoPrompt, videoId: null, videoPath: null });
-        return { videoPrompt, videoId: null, videoPath: null };
+        sendSSE(res, 'done', { videoPrompt, story, videoId: null, videoPath: null });
+        return { videoPrompt, story, videoId: null, videoPath: null };
     }
 
     sendSSE(res, 'phase', { phase: 'video', status: 'submitting' });
@@ -321,7 +342,7 @@ async function runPipeline({ userInput, history, character, referenceImagePaths,
             recordVideoUsage(videoDuration, settings.video.defaultSize).catch(() => {});
 
             const relPath = `/api/videos/${videoId}.mp4`;
-            sendSSE(res, 'done', { videoPrompt, videoId, videoPath: relPath });
+            sendSSE(res, 'done', { videoPrompt, story, videoId, videoPath: relPath });
             return { videoPrompt, videoId, videoPath: relPath };
         }
 

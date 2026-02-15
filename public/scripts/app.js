@@ -78,6 +78,7 @@
 
         let streamedText = '';
         let videoPrompt = '';
+        let storyText = '';
         let videoTimer = null;
         let videoStartTime = null;
 
@@ -116,6 +117,11 @@
                 onPhase(data) {
                     if (data.phase === 'llm' && data.status === 'done') {
                         videoPrompt = data.videoPrompt || streamedText;
+                        storyText = data.story || '';
+                        // Show story text instead of raw JSON during video phase
+                        if (storyText) {
+                            ChatHistory.updateGenerating(genId, { streamText: storyText });
+                        }
                         State.set('_videoStatus', 'SUBMITTING');
                         startVideoTimer();
                         ChatHistory.updateGenerating(genId, {
@@ -149,6 +155,7 @@
                         type: 'assistant',
                         id: BranchUtils.newId(),
                         parentId: parentUserMsg.id,
+                        story: data.story || storyText,
                         videoPrompt: data.videoPrompt || videoPrompt,
                         videoId: data.videoId,
                         videoPath: data.videoPath,
@@ -312,6 +319,7 @@
 
         let streamedText = '';
         let videoPrompt = '';
+        let storyText = '';
         let videoTimer = null;
         let videoStartTime = null;
 
@@ -351,6 +359,11 @@
                 onPhase(data) {
                     if (data.phase === 'llm' && data.status === 'done') {
                         videoPrompt = data.videoPrompt || streamedText;
+                        storyText = data.story || '';
+                        // Show story text instead of raw JSON during video phase
+                        if (storyText) {
+                            ChatHistory.updateGenerating(genId, { streamText: storyText });
+                        }
                         State.set('_videoStatus', 'SUBMITTING');
                         startVideoTimer();
                         ChatHistory.updateGenerating(genId, {
@@ -386,6 +399,7 @@
                         type: 'assistant',
                         id: BranchUtils.newId(),
                         parentId: userMsg.id,
+                        story: data.story || storyText,
                         videoPrompt: data.videoPrompt || videoPrompt,
                         videoId: data.videoId,
                         videoPath: data.videoPath,
