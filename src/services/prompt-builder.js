@@ -23,8 +23,10 @@ VIDEO PROMPT (for the "videoPrompt" field):
 - The video prompt IS the story for the viewer. Assume the viewer will ONLY watch the video and never read the story text. Everything important in the story field must also be conveyed in the video prompt — through action, dialogue, and visual detail.
 - Describe a complete scene: what the character is doing, why, and what happens. Not just reactions — include the context. If a character is polishing boots, say "a girl kneels polishing a pair of tall leather boots." If they're hiding, say what they're hiding from.
 - Characters CAN SPEAK. Write their actual dialogue in quotes — the video model will generate their voice. Example: A man in a dark coat turns and says "I told you not to come here." Include ambient sounds too (rain, footsteps, music, etc.).
+- LANGUAGE: If the user writes in a non-English language, all character dialogue/speech in the video prompt MUST be in that same language. The rest of the prompt (scene descriptions, actions) should stay in English.
+- The main character must ALWAYS be visible in the video. Never write a prompt where the main character leaves the frame or is not shown. Every clip should feature them on screen.
 - Something must CHANGE during the clip — an expression shifts, a sound interrupts, someone enters, a decision is made. Describe the progression from start to end.
-- Maximum 300 characters. This is a 5-second video clip — keep it short and focused on ONE key moment.`;
+- Maximum 300 characters. This is a short video clip — keep it focused on ONE key moment.`;
 
 /**
  * Build the messages array for DeepSeek from session history + new user input.

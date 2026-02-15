@@ -238,6 +238,7 @@ async function runPipeline({ userInput, history, character, referenceImagePaths,
 
     // Parse JSON response — LLM outputs {"story": "...", "videoPrompt": "..."}
     const rawText = llmResult.text.trim();
+    console.log(`[Pipeline] LLM response (${rawText.length} chars):`, rawText.slice(0, 500));
     let story = '';
     let videoPrompt = '';
 

@@ -13,7 +13,7 @@ const DEFAULT_SETTINGS = {
     llm: {
         backend: 'openrouter',
         model: 'google/gemini-3-pro-preview',
-        maxTokens: 1024,
+        maxTokens: 30000,
         temperature: 0.7,
     },
     video: {
@@ -21,7 +21,7 @@ const DEFAULT_SETTINGS = {
         model: 'auto',
         region: 'beijing',
         defaultSize: '1280*720',
-        defaultDuration: 5,
+        defaultDuration: 7,
         promptExtend: true,
     },
 };

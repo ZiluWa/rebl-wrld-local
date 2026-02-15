@@ -24,7 +24,12 @@ router.get('/', async (req, res, next) => {
                 } catch { /* skip malformed */ }
             }
         }
-        sessions.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        // Starred sessions first, then by most recent
+        sessions.sort((a, b) => {
+            if (a.starred && !b.starred) return -1;
+            if (!a.starred && b.starred) return 1;
+            return (b.updatedAt || 0) - (a.updatedAt || 0);
+        });
         res.json(sessions);
     } catch (err) {
         next(err);
@@ -100,6 +105,7 @@ router.patch('/:id', async (req, res, next) => {
             const metadata = JSON.parse(lines[0]);
             if (req.body.title !== undefined) metadata.title = req.body.title;
             if (req.body.activeLeafId !== undefined) metadata.activeLeafId = req.body.activeLeafId;
+            if (req.body.starred !== undefined) metadata.starred = req.body.starred;
             metadata.updatedAt = Date.now();
             lines[0] = JSON.stringify(metadata);
             await writeFileAtomic(filePath, lines.join('\n'));
