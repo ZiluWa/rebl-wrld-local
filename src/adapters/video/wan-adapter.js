@@ -22,10 +22,26 @@ const POLL_TIMEOUT = 15000;    // 15s for status checks
 const DOWNLOAD_TIMEOUT = 300000; // 5min for video download
 
 class WanAdapter extends VideoAdapter {
+    /**
+     * Resolve the DashScope API key for a given region.
+     * Checks region-specific keys first, falls back to legacy dashscopeApiKey.
+     */
+    resolveApiKey(secrets, region) {
+        const regionKeyMap = {
+            beijing: 'dashscopeApiKeyBeijing',
+            virginia: 'dashscopeApiKeyVirginia',
+            singapore: 'dashscopeApiKeySingapore',
+        };
+        const regionKey = regionKeyMap[region];
+        if (regionKey && secrets[regionKey]) return secrets[regionKey];
+        // Legacy fallback
+        return secrets.dashscopeApiKey || null;
+    }
+
     getInfo() {
         return {
             name: 'wan',
-            requiredSecrets: ['dashscopeApiKey'],
+            requiredSecrets: ['dashscopeApiKeyBeijing'],
             capabilities: {
                 maxDuration: 15,
                 defaultDuration: 5,
@@ -36,26 +52,25 @@ class WanAdapter extends VideoAdapter {
     }
 
     async testConnection(secrets, config = {}) {
-        if (!secrets.dashscopeApiKey) {
+        const region = config.region || 'beijing';
+        const apiKey = this.resolveApiKey(secrets, region);
+        if (!apiKey) {
             return { ok: false, error: 'No API key provided' };
         }
-        const region = config.region || 'beijing';
         const baseUrl = WAN_REGION_URLS[region];
         if (!baseUrl) return { ok: false, error: `Unknown region: ${region}` };
 
         try {
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(), 10000);
-            // Query a fake task — valid key returns UNKNOWN status, invalid key returns auth error
             const res = await fetch(`${baseUrl}/tasks/test-connection-probe`, {
-                headers: { 'Authorization': `Bearer ${secrets.dashscopeApiKey}` },
+                headers: { 'Authorization': `Bearer ${apiKey}` },
                 signal: controller.signal,
             });
             clearTimeout(timeout);
             if (res.status === 401 || res.status === 403) {
                 return { ok: false, error: 'Invalid API key or key does not match this region' };
             }
-            // Any other response (including 404 / UNKNOWN task) means the key authenticated
             return { ok: true };
         } catch (err) {
             if (err.name === 'AbortError') {
@@ -69,6 +84,9 @@ class WanAdapter extends VideoAdapter {
         const region = config.region || 'beijing';
         const baseUrl = WAN_REGION_URLS[region];
         if (!baseUrl) throw new Error(`Unknown Wan region: ${region}`);
+
+        const apiKey = this.resolveApiKey(secrets, region);
+        if (!apiKey) throw new Error(`No DashScope API key for region: ${region}`);
 
         const model = config.model || 'wan2.6-t2v';
         const modelInfo = WAN_MODELS[model] || { type: 't2v', maxDuration: 15 };
@@ -87,26 +105,35 @@ class WanAdapter extends VideoAdapter {
         };
 
         if (isI2V) {
-            // i2v uses img_url + resolution (e.g. "720P") instead of size
             if (referenceUrls && referenceUrls.length > 0) {
                 body.input.img_url = referenceUrls[0];
             }
             body.parameters.resolution = sizeToResolution(size || config.defaultSize || '1280*720');
             body.parameters.prompt_extend = config.promptExtend !== false;
         } else if (isR2V) {
-            // r2v uses reference_urls + shot_type + size
             body.parameters.size = size || config.defaultSize || '1280*720';
             if (referenceUrls && referenceUrls.length > 0) {
                 body.input.reference_urls = referenceUrls;
             }
             body.parameters.shot_type = 'single';
         } else {
-            // t2v uses size + prompt_extend
             body.parameters.size = size || config.defaultSize || '1280*720';
             body.parameters.prompt_extend = config.promptExtend !== false;
         }
 
-        console.log(`[Wan] Submitting job: region=${region}, model=${model}, type=${modelInfo.type}, size=${body.parameters.size}, refs=${referenceUrls?.length || 0}`);
+        // Check if any reference URLs use oss:// protocol
+        const hasOssUrls = referenceUrls && referenceUrls.some(u => u.startsWith('oss://'));
+
+        console.log(`[Wan] Submitting job: region=${region}, model=${model}, type=${modelInfo.type}, size=${body.parameters.size}, refs=${referenceUrls?.length || 0}, oss=${hasOssUrls}`);
+
+        const headers = {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`,
+            'X-DashScope-Async': 'enable',
+        };
+        if (hasOssUrls) {
+            headers['X-DashScope-OssResourceResolve'] = 'enable';
+        }
 
         let res;
         try {
@@ -114,11 +141,7 @@ class WanAdapter extends VideoAdapter {
             const timeout = setTimeout(() => controller.abort(), SUBMIT_TIMEOUT);
             res = await fetch(`${baseUrl}/services/aigc/video-generation/video-synthesis`, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${secrets.dashscopeApiKey}`,
-                    'X-DashScope-Async': 'enable',
-                },
+                headers,
                 body: JSON.stringify(body),
                 signal: controller.signal,
             });
@@ -151,12 +174,14 @@ class WanAdapter extends VideoAdapter {
         const baseUrl = WAN_REGION_URLS[region];
         if (!baseUrl) throw new Error(`Unknown Wan region: ${region}`);
 
+        const apiKey = this.resolveApiKey(secrets, region);
+
         let res;
         try {
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(), POLL_TIMEOUT);
             res = await fetch(`${baseUrl}/tasks/${taskId}`, {
-                headers: { 'Authorization': `Bearer ${secrets.dashscopeApiKey}` },
+                headers: { 'Authorization': `Bearer ${apiKey}` },
                 signal: controller.signal,
             });
             clearTimeout(timeout);

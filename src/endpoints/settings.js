@@ -78,10 +78,20 @@ router.post('/test-keys', async (req, res, next) => {
             results.deepseekApiKey = await adapter.testConnection(secrets);
         }
 
-        // Test DashScope key (with current region setting)
-        if (secrets.dashscopeApiKey) {
+        // Test DashScope keys per region
+        if (secrets.dashscopeApiKeyBeijing) {
             const adapter = new WanAdapter();
-            results.dashscopeApiKey = await adapter.testConnection(secrets, settings.video || {});
+            results.dashscopeApiKeyBeijing = await adapter.testConnection(
+                { ...secrets, dashscopeApiKeyBeijing: secrets.dashscopeApiKeyBeijing },
+                { region: 'beijing' }
+            );
+        }
+        if (secrets.dashscopeApiKeyVirginia) {
+            const adapter = new WanAdapter();
+            results.dashscopeApiKeyVirginia = await adapter.testConnection(
+                { ...secrets, dashscopeApiKeyVirginia: secrets.dashscopeApiKeyVirginia },
+                { region: 'virginia' }
+            );
         }
 
         // Test OpenRouter key

@@ -67,7 +67,8 @@ const SettingsPanel = (() => {
             document.getElementById('input-openrouter-key').value = secrets.openrouterApiKey || '';
             document.getElementById('input-deepseek-key').value = secrets.deepseekApiKey || '';
             document.getElementById('input-atlascloud-key').value = secrets.atlascloudApiKey || '';
-            document.getElementById('input-dashscope-key').value = secrets.dashscopeApiKey || '';
+            document.getElementById('input-dashscope-key-beijing').value = secrets.dashscopeApiKeyBeijing || secrets.dashscopeApiKey || '';
+            document.getElementById('input-dashscope-key-virginia').value = secrets.dashscopeApiKeyVirginia || '';
         } catch (err) {
             console.error('Failed to load settings:', err);
         }
@@ -111,11 +112,13 @@ const SettingsPanel = (() => {
             const openrouterKey = document.getElementById('input-openrouter-key').value.trim();
             const deepseekKey = document.getElementById('input-deepseek-key').value.trim();
             const atlascloudKey = document.getElementById('input-atlascloud-key').value.trim();
-            const dashscopeKey = document.getElementById('input-dashscope-key').value.trim();
+            const dashscopeKeyBeijing = document.getElementById('input-dashscope-key-beijing').value.trim();
+            const dashscopeKeyVirginia = document.getElementById('input-dashscope-key-virginia').value.trim();
             if (openrouterKey) secrets.openrouterApiKey = openrouterKey;
             if (deepseekKey) secrets.deepseekApiKey = deepseekKey;
             if (atlascloudKey) secrets.atlascloudApiKey = atlascloudKey;
-            if (dashscopeKey) secrets.dashscopeApiKey = dashscopeKey;
+            if (dashscopeKeyBeijing) secrets.dashscopeApiKeyBeijing = dashscopeKeyBeijing;
+            if (dashscopeKeyVirginia) secrets.dashscopeApiKeyVirginia = dashscopeKeyVirginia;
 
             const llmModel = document.getElementById('select-llm-model').value;
             const llmBackend = getLLMBackend(llmModel);
@@ -156,9 +159,13 @@ const SettingsPanel = (() => {
                     showTestResult('input-atlascloud-key', results.atlascloudApiKey.ok, results.atlascloudApiKey.error);
                     if (!results.atlascloudApiKey.ok) allOk = false;
                 }
-                if (results.dashscopeApiKey) {
-                    showTestResult('input-dashscope-key', results.dashscopeApiKey.ok, results.dashscopeApiKey.error);
-                    if (!results.dashscopeApiKey.ok) allOk = false;
+                if (results.dashscopeApiKeyBeijing) {
+                    showTestResult('input-dashscope-key-beijing', results.dashscopeApiKeyBeijing.ok, results.dashscopeApiKeyBeijing.error);
+                    if (!results.dashscopeApiKeyBeijing.ok) allOk = false;
+                }
+                if (results.dashscopeApiKeyVirginia) {
+                    showTestResult('input-dashscope-key-virginia', results.dashscopeApiKeyVirginia.ok, results.dashscopeApiKeyVirginia.error);
+                    if (!results.dashscopeApiKeyVirginia.ok) allOk = false;
                 }
 
                 if (allOk) {

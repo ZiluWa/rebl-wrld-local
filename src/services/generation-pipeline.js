@@ -39,7 +39,8 @@ function checkBackendKey(backend, secrets) {
         return { ok: false, error: 'Atlas Cloud API key is missing (needed for Kling video)' };
     }
     if (backend === 'wan') {
-        if (secrets.dashscopeApiKey) return { ok: true };
+        // Accept any DashScope key (region-specific or legacy)
+        if (secrets.dashscopeApiKeyBeijing || secrets.dashscopeApiKeyVirginia || secrets.dashscopeApiKeySingapore || secrets.dashscopeApiKey) return { ok: true };
         return { ok: false, error: 'DashScope API key is missing (needed for Wan video)' };
     }
     return { ok: false, error: `Unknown video backend: ${backend}` };
@@ -279,11 +280,17 @@ async function runPipeline({ userInput, history, character, referenceImagePaths,
     let referenceUrls = null;
     const effectiveConfig = { ...settings.video, model: videoModel };
 
+    // Resolve the DashScope API key for uploads (use the wan adapter's resolver)
+    const wanAdapter = videoAdapters.wan;
+    const uploadRegion = effectiveConfig.region || 'beijing';
+    const uploadApiKey = wanAdapter.resolveApiKey ? wanAdapter.resolveApiKey(secrets, uploadRegion) : null;
+    const uploadOpts = { apiKey: uploadApiKey, region: uploadRegion };
+
     if (isI2V && resolved.imagePath) {
         // i2v: upload the single image (last frame from previous video or user ref)
         try {
             sendSSE(res, 'phase', { phase: 'video', status: 'uploading_reference' });
-            const publicUrl = await uploadToPublicUrl(resolved.imagePath);
+            const publicUrl = await uploadToPublicUrl(resolved.imagePath, uploadOpts);
             referenceUrls = [publicUrl];
         } catch (err) {
             throw new Error(`Failed to upload image for i2v: ${err.message}`);
@@ -294,7 +301,7 @@ async function runPipeline({ userInput, history, character, referenceImagePaths,
             sendSSE(res, 'phase', { phase: 'video', status: 'uploading_reference' });
             referenceUrls = [];
             for (const refPath of resolved.refPaths) {
-                const publicUrl = await uploadToPublicUrl(refPath);
+                const publicUrl = await uploadToPublicUrl(refPath, uploadOpts);
                 referenceUrls.push(publicUrl);
             }
         } catch (err) {
@@ -304,7 +311,7 @@ async function runPipeline({ userInput, history, character, referenceImagePaths,
         // i2v explicitly selected with user-provided refs (no previous frame)
         try {
             sendSSE(res, 'phase', { phase: 'video', status: 'uploading_reference' });
-            const publicUrl = await uploadToPublicUrl(allRefPaths[0]);
+            const publicUrl = await uploadToPublicUrl(allRefPaths[0], uploadOpts);
             referenceUrls = [publicUrl];
         } catch (err) {
             throw new Error(`Failed to upload image for i2v: ${err.message}`);
